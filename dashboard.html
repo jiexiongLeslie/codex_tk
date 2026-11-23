@@ -1,0 +1,1149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUNLU · TikTok 运营台</title>
+<link rel="icon" type="image/svg+xml" href="./tk-mark.svg">
+<style>
+:root {
+  color-scheme: light;
+  --canvas: #f5f6fb;
+  --ink: #13182b;
+  --muted: #5b657c;
+  --line: #e6e9f1;
+  --accent: #5143db;
+  --accent-ink: #4031bf;
+  --accent-soft: #eeebff;
+  --green: #12664f;
+  --orange: #925013;
+  --focus: #7162ed;
+  --white: #fff;
+  --radius: 16px;
+  --shadow: 0 2px 6px #20245306, 0 10px 26px #20245306;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 95% 0, #ebe9ff 0, transparent 30rem), var(--canvas);
+  color: var(--ink);
+  font: 14px/1.55 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(25px, 3vw, 38px); line-height: 1.2; font-weight: 730; letter-spacing: -.045em; }
+h2 { font-size: 17px; font-weight: 720; line-height: 1.35; }
+button, input, select { font: inherit; }
+button, select { cursor: pointer; }
+button { color: inherit; }
+:where(button, input, select, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.muted, .subtitle { color: var(--muted); }
+.subtitle { margin-top: 6px; }
+
+.layout { display: grid; grid-template-columns: 212px minmax(0, 1fr); min-height: 100vh; }
+.rail {
+  position: sticky; top: 0; height: 100vh;
+  display: flex; flex-direction: column; gap: 30px;
+  padding: 25px 15px 20px;
+  background: radial-gradient(ellipse at 0 0, #2a2556 0, transparent 230px), #12142a;
+  border-right: 1px solid #242445; color: #e8e8fa;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 7px; }
+.mark { display: block; width: 46px; height: 46px; flex: none; filter: drop-shadow(0 0 9px #9587ff50); }
+.brand strong { display: block; color: #fff; font-size: 20px; line-height: 1.15; letter-spacing: .09em; }
+.brand small { color: #c1bddc; font-size: 12px; }
+.nav { display: grid; gap: 6px; }
+.nav button {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 43px; text-align: left;
+  padding: 8px 10px;
+  border: 1px solid transparent; border-radius: 10px;
+  background: transparent; color: #c0c2dc; font-weight: 650;
+}
+.nav button:hover { background: #25273e; color: #fff; }
+.nav button[aria-current=page] {
+  background: linear-gradient(108deg, #453982, #292647);
+  border-color: #6253ac; color: #fff;
+  box-shadow: inset 3px 0 #b4a7ff, 0 2px 10px #0a0a1d42;
+}
+.nav span {
+  display: grid; place-items: center; width: 23px; height: 23px;
+  border-radius: 6px; background: #ffffff0e; color: #c8befd; font-size: 15px;
+}
+.rail footer { margin-top: auto; padding: 11px 7px 0; border-top: 1px solid #34334e; }
+.rail footer small { color: #abaac8; }
+
+main { width: 100%; min-width: 0; max-width: 1580px; margin: 0 auto; padding: 31px clamp(20px, 3vw, 44px) 45px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 20px; }
+.page-actions { display: flex; justify-content: flex-end; align-items: center; gap: 7px; flex-wrap: wrap; }
+.page-actions .btn { min-height: 34px; padding: 5px 10px; font-size: 12px; }
+.page-actions #save { background: var(--accent); color: #fff; border-color: var(--accent); }
+.page-actions #save:hover { background: var(--accent-ink); }
+.action-status { flex-basis: 100%; color: var(--muted); font-size: 12px; text-align: right; }
+.action-status:empty { display: none; }
+.action-status[data-error] { color: #a12749; }
+.detail-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.detail-toolbar > label { display: grid; gap: 3px; flex: 1 1 170px; max-width: 300px; min-width: 0; font-size: 12px; color: var(--muted); }
+.detail-toolbar .btn { align-self: end; }
+.tag {
+  display: inline-flex; align-items: center; gap: 8px; flex: none;
+  padding: 7px 11px; border-radius: 999px;
+  color: #443197; background: #f9f7ff; border: 1px solid #ded7ff;
+  font-size: 12px; font-weight: 680; white-space: nowrap;
+}
+.tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #8a69eb; }
+.filter-card, .card, .panel { min-width: 0; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.filter-card { margin-bottom: 16px; }
+.filters {
+  display: flex; align-items: end; flex-wrap: wrap;
+  gap: 10px 14px; padding: 13px 15px;
+}
+.filters label { display: grid; min-width: 0; gap: 4px; color: #414b63; font-size: 12px; font-weight: 680; }
+.filters > label:first-child { width: 126px; }
+.account-input { flex: 1 1 195px; max-width: 300px; }
+select, input:not([type=checkbox]) {
+  width: 100%; min-width: 0; min-height: 39px;
+  padding: 7px 10px; border: 1px solid #dce1ee; border-radius: 8px;
+  color: var(--ink); background: #fbfcff;
+}
+select:hover, input:not([type=checkbox]):hover { border-color: #aeacd0; }
+select:disabled { color: #5f6578; cursor: default; background: #f0f2f7; }
+input[type=date] { font-variant-numeric: tabular-nums; }
+input[type=checkbox] { accent-color: var(--accent); }
+.btn, .toggle button {
+  min-height: 39px; padding: 7px 12px;
+  border: 1px solid #dce1ee; border-radius: 8px;
+  background: #fff; color: #303950; font-weight: 680; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: #f7f5ff; border-color: #c8bdf6; color: var(--accent-ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+#export { display: flex; align-items: center; justify-content: center; gap: 7px; margin-left: auto; }
+#export span { font-size: 17px; line-height: 1; color: var(--accent-ink); }
+#open-campaigns { min-height: 34px; padding: 5px 10px; color: var(--accent-ink); font-size: 12px; }
+.date-picker { display: flex; align-items: end; gap: 7px; flex-wrap: wrap; margin: 0; }
+.date-picker label { width: 135px; }
+.date-picker .btn { color: #fff; background: var(--accent); border-color: var(--accent); }
+.date-picker .btn:hover:not(:disabled) { color: #fff; background: #4033ba; border-color: #4033ba; }
+.date-picker-error { align-self: center; color: #a12749; font-size: 12px; }
+.notice {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 9px 15px; border-top: 1px solid #ecebf5;
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+  background: #f9f8fe; color: #505975; font-size: 12px;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: #7760db; flex: none; }
+
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-bottom: 16px; }
+.card {
+  --tone: #5143db; --wash: #efeaff; --badge-ink: #4836b6;
+  position: relative; container-type: inline-size;
+  padding: 15px 16px 12px; overflow: hidden;
+}
+.card:nth-child(2) { --tone: #06766e; --wash: #e3f7f0; --badge-ink: #0e655d; }
+.card:nth-child(3) { --tone: #b94877; --wash: #fceaf1; --badge-ink: #9a325f; }
+.card:nth-child(4) { --tone: #546ccf; --wash: #edf0ff; --badge-ink: #3c54b0; }
+.card:first-child {
+  background: radial-gradient(ellipse at 96% 2%, #6350ab, transparent 64%), linear-gradient(125deg, #28204f, #372879);
+  border-color: #3c2c73; color: #fff;
+  --wash: #ffffff19; --badge-ink: #e1d6ff;
+}
+.card:first-child::after {
+  content: ""; position: absolute; z-index: 0; pointer-events: none;
+  top: -44px; right: -36px; width: 142px; height: 142px;
+  border: 1px solid #d6c6ff2b; border-radius: 50%;
+  box-shadow: 0 0 0 15px #d6c6ff0b, 0 0 0 31px #d6c6ff08;
+}
+.card > * { position: relative; z-index: 1; }
+.card-top { display: flex; align-items: center; gap: 8px; }
+.metric-icon {
+  display: grid; place-items: center; flex: none;
+  width: 27px; height: 27px; border-radius: 8px;
+  background: var(--wash); color: var(--badge-ink); font-size: 16px; line-height: 1; font-weight: 700;
+}
+.card .label { color: #4b566e; font-size: 13px; font-weight: 700; }
+.card:first-child :is(.label,.cap) { color: #e3dcfb; }
+.value {
+  margin: 8px 0 3px;
+  font-size: clamp(22px, 15cqi, 36px); line-height: 1.14;
+  letter-spacing: -.053em; font-variant-numeric: tabular-nums; font-weight: 760;
+  white-space: nowrap;
+}
+.cap { min-height: 16px; color: var(--muted); font-size: 11px; }
+.up { color: var(--green); font-weight: 700; }
+.down { color: #a12749; font-weight: 700; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(255px, 1fr); gap: 16px; margin-bottom: 16px; }
+.panel { padding: 16px 17px; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 9px 12px; margin-bottom: 11px; }
+.toggle { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 9px; background: #f0f1f8; }
+.toggle button { min-height: 28px; padding: 3px 8px; background: transparent; border-color: transparent; border-radius: 6px; color: #535e76; font-size: 11px; }
+.toggle button:hover { color: var(--accent-ink); background: #f9f7ff; }
+.toggle button[aria-pressed=true] { color: var(--accent-ink); background: #fff; border-color: #e8e2fc; box-shadow: 0 1px 2px #42396312; }
+.plot { display: grid; grid-template-columns: 47px minmax(0,1fr); grid-template-rows: 175px 24px; margin-top: 14px; }
+.axis { display: flex; flex-direction: column; justify-content: space-between; padding-right: 9px; color: #56627b; font-size: 10px; font-variant-numeric: tabular-nums; text-align: right; line-height: 1; }
+.bars, .ticks { display: grid; min-width: 0; }
+.bars {
+  border-bottom: 1px solid #d4d9e9;
+  background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), #eceef8 calc(25% - 1px), #eceef8 25%);
+}
+.barcell {
+  position: relative; display: flex; justify-content: center; align-items: end;
+  width: 100%; height: 100%; border: 0; border-radius: 5px 5px 0 0; padding: 0; background: transparent;
+}
+.bar { width: 63%; min-width: 3px; max-width: 33px; border-radius: 5px 5px 0 0; background: linear-gradient(to top, #5143db, #8c79fb); }
+.barcell.partial .bar { border: 1px dashed #6f56d9; border-bottom: 0; background: #e8e1fc; }
+.barcell:hover, .barcell:focus-visible { background: #eeeaff99; }
+.barcell:hover .bar, .barcell:focus-visible .bar { background: #5143db; }
+.barcell.partial:is(:hover,:focus-visible) .bar { background: #d2c3fa; }
+.barcell.zero::after, .barcell.missing::after { content: ""; position: absolute; bottom: 0; width: 8px; border-bottom: 2px solid #8791a8; }
+.barcell.missing::after { border-bottom-style: dashed; border-color: #9aa4bc; }
+.ticks { align-items: end; }
+.ticks span { color: #59657a; font-size: 10px; text-align: center; white-space: nowrap; }
+.chart-foot { min-height: 17px; margin-top: 7px; color: #5e6980; font-size: 11px; }
+
+.rank-label { margin-bottom: 11px; color: var(--muted); font-size: 12px; }
+.rank { display: grid; align-content: start; gap: 4px; }
+.rank button {
+  display: grid; gap: 7px; min-width: 0; width: 100%;
+  padding: 8px 9px; border: 1px solid transparent; border-radius: 9px;
+  background: #f9faff; text-align: left;
+}
+.rank button:hover { border-color: #ded5f7; background: #f7f3ff; }
+.rank-top { display: flex; justify-content: space-between; align-items: baseline; gap: 7px; font-size: 12px; }
+.rank-top span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #353f57; }
+.rank-top b { color: #4636b7; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.track { height: 6px; overflow: hidden; border-radius: 8px; background: #edebf9; }
+.track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#6551e2,#8a79fa); }
+
+.scroll { overflow: auto; border: 1px solid #e9ebf4; border-radius: 10px; }
+.scroll:empty { display: none; }
+.table { width: 100%; min-width: 650px; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+.table td, .table th { padding: 10px 11px; border-bottom: 1px solid #edf0f5; }
+.table th { color: #46536d; font-size: 12px; background: #f3f5fb; white-space: nowrap; }
+.table th button { padding: 0; border: 0; color: inherit; background: none; font-weight: 700; }
+.table th[aria-sort] button { color: var(--accent-ink); }
+.table th.num, .table td.num { text-align: right; white-space: nowrap; }
+.table tbody tr:nth-child(even) { background: #fbfcff; }
+.table tbody tr:hover { background: #f5f2ff; }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table td:first-child { max-width: 440px; overflow-wrap: anywhere; }
+.table .link { border: 0; background: transparent; padding: 0; text-align: left; color: var(--accent-ink); font-weight: 660; }
+.table .link:hover { text-decoration: underline; }
+.pill { padding: 3px 7px; border-radius: 6px; background: #edf0f7; color: #4b5670; font-size: 11px; font-weight: 680; white-space: nowrap; }
+.pill.ok { background: #e3f5ee; color: var(--green); }
+.empty { padding: 20px 11px; color: var(--muted); }
+.foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 12px; }
+.pager { display: flex; align-items: center; gap: 7px; }
+.pager .btn { min-height: 31px; padding: 4px 8px; }
+.campaign-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.campaign-tools input[type=search] { width: 220px; max-width: 100%; }
+.campaign-tools label { display: flex; align-items: center; gap: 5px; color: #49566e; font-size: 13px; }
+.caption { margin: 6px 0 10px; color: var(--muted); font-size: 12px; }
+main:has(#roadmap:not([hidden])) { padding-bottom: 12px; }
+.roadmap-frame { display: block; width: 100%; height: max(440px, calc(100dvh - 140px)); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--canvas); }
+.shop-frame { display: block; width: 100%; min-height: 520px; border: 0; }
+
+@media (max-width: 1140px) {
+  .layout { grid-template-columns: 170px minmax(0,1fr); }
+  main { padding-inline: 22px; }
+  .filters { gap: 9px 10px; }
+  .date-picker label { width: 128px; }
+  #export { margin-left: 0; }
+}
+@media (max-width: 925px) {
+  .cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .grid { grid-template-columns: 1fr; }
+  .rank { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+}
+@media (max-width: 620px) {
+  .layout { display: block; }
+  .rail { position: static; height: auto; gap: 10px; padding: 10px 12px; border-right: 0; }
+  .brand { padding: 0; }
+  .mark { width: 36px; height: 36px; }
+  .brand strong { font-size: 16px; }
+  .nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  .nav button { min-height: 34px; padding: 5px 8px; font-size: 12px; gap: 5px; }
+  .nav span { width: 19px; height: 19px; font-size: 12px; }
+  .rail footer { display: none; }
+  main { padding: 16px 12px 26px; }
+  .top { align-items: start; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .page-actions { justify-content: flex-start; }
+  .action-status { text-align: left; }
+  .subtitle { font-size: 12px; }
+  .tag { padding: 4px 8px; font-size: 11px; }
+  .filters { gap: 9px; padding: 11px; }
+  .filters > label:first-child { flex: 1 1 95px; width: auto; }
+  .account-input { flex: 2 1 168px; max-width: none; }
+  .date-picker { order: -1; width: 100%; gap: 6px; }
+  .date-picker label { width: auto; flex: 1 1 105px; }
+  .date-picker-error { flex-basis: 100%; }
+  .notice { padding: 8px 10px; }
+  .cards, .grid { gap: 9px; }
+  .rank { grid-template-columns: 1fr; }
+  .card { padding: 10px 11px 8px; }
+  .card .label { font-size: 11px; }
+  .metric-icon { width: 22px; height: 22px; font-size: 13px; }
+  .value { font-size: clamp(18px,14cqi,31px); }
+  .panel { padding: 12px; }
+  .campaign-tools { max-width: 100%; }
+  .plot { grid-template-columns: 34px minmax(0,1fr); grid-template-rows: 140px 21px; }
+  .roadmap-frame { height: max(390px, calc(100dvh - 245px)); border-radius: 12px; }
+}
+</style>
+<link rel="stylesheet" href="./dashboard-theme.css">
+</head>
+<body>
+<div class="layout">
+<header class="rail">
+  <div class="brand"><img class="mark" src="./tk-mark.svg" alt=""><div><strong>SUNLU</strong><small>TikTok 运营台</small></div></div>
+  <nav class="nav" aria-label="看板导航">
+    <button data-view="home" aria-current="page">经营总览</button>
+    <button data-view="overview">广告投放</button>
+    <button data-view="creative-library">素材分析</button>
+    <button data-view="shop">店铺经营</button>
+    <button data-view="analysis">运营分析</button>
+    <button data-view="roadmap">经营规划</button>
+  </nav>
+</header>
+<main>
+<header class="top">
+  <div><h1 id="title">经营总览</h1><p class="subtitle" id="subtitle">查看店铺销售与广告投放表现</p></div>
+  <div class="page-actions" id="page-actions">
+    <span class="tag" id="snapshot-tag"></span>
+    <button class="btn" id="refresh" type="button">同步数据</button>
+    <button class="btn" id="save" type="button">保存</button>
+    <span id="save-time" class="action-status"></span>
+    <span id="action-status" class="action-status" role="status"></span>
+  </div>
+</header>
+<div class="filter-card" id="filter-card">
+  <div class="filters" id="filters">
+    <label id="report-filter">报表<select id="family"><option value="gmv">GMV Max</option><option value="standard">常规广告</option></select></label>
+    <form class="date-picker" id="date-picker" aria-label="日期区间">
+      <label>开始日期<input id="start-date" type="date" required></label>
+      <label>结束日期<input id="end-date" type="date" required></label>
+      <button class="btn" type="submit">应用</button>
+      <span class="date-picker-error" id="date-error" role="alert" hidden></span>
+    </form>
+    <label id="account-filter" class="account-input">广告账户<select id="account" aria-label="广告账户"></select></label>
+    <label id="market-filter-label">店铺<select id="home-market-filter" disabled><option value="">全部店铺</option></select></label>
+    <label id="analysis-market-label" hidden>店铺站点<select id="analysis-market" disabled><option value="">全部站点</option></select></label>
+    <button class="btn" id="export"><span aria-hidden="true">↓</span>导出 CSV</button>
+  </div>
+  <div id="context" class="notice" role="status"></div>
+</div>
+<div id="ad-tabs" class="toggle" aria-label="广告投放视图" hidden>
+  <button type="button" data-view="overview" aria-pressed="true">表现概览</button>
+  <button type="button" data-view="campaigns" aria-pressed="false">GMV Max 明细</button>
+</div>
+<section id="home">
+  <div class="overview-grid">
+    <section class="panel overview-chart">
+      <div class="panel-head"><h2>每日趋势</h2><div class="toggle" id="home-trend-controls" aria-label="趋势指标">
+        <button type="button" data-home-metric="orders" aria-pressed="true">付款订单</button>
+        <button type="button" data-home-metric="gmv" aria-pressed="false">GMV Max 花费</button>
+        <button type="button" data-home-metric="standard" aria-pressed="false">常规广告花费</button>
+      </div></div>
+      <div class="trend-plot"><canvas id="home-trend" class="home-trend" tabindex="0" aria-label="付款订单每日趋势"></canvas></div>
+      <p id="home-trend-note" class="home-caption"></p>
+      <details class="home-caption"><summary>查看趋势数据</summary><div id="home-trend-data" class="scroll"></div></details>
+    </section>
+    <section class="panel overview-metrics" aria-labelledby="overview-metrics-title">
+      <h2 id="overview-metrics-title">所选区间汇总</h2>
+      <div class="home-kpis">
+        <div class="home-kpi"><span class="label">店铺付款订单</span><strong id="home-paid">—</strong><small id="home-order-caption">正在加载</small></div>
+        <div class="home-kpi"><span class="label">店铺付款金额</span><strong id="home-amount">—</strong><small id="home-amount-caption">按原币种展示</small></div>
+        <div class="home-kpi"><span class="label">GMV Max 花费</span><strong id="home-gmv">—</strong><small>全部广告账户，USD</small></div>
+        <div class="home-kpi"><span class="label">常规广告花费</span><strong id="home-standard">—</strong><small>全部广告账户，USD</small></div>
+      </div>
+      <button type="button" class="btn" id="home-ad-open">查看广告投放</button>
+    </section>
+  </div>
+  <section class="panel home-market">
+    <div class="panel-head"><h2>站点对比</h2></div>
+    <div class="scroll" tabindex="0" aria-label="站点对比数据">
+      <table class="table">
+        <thead><tr><th scope="col">站点</th><th scope="col">状态</th><th scope="col" class="num">订单</th><th scope="col" class="num">付款订单</th><th scope="col" class="num">取消订单</th><th scope="col" class="num">付款金额</th><th scope="col" class="num">查询覆盖</th></tr></thead>
+        <tbody id="home-markets"><tr><td colspan="7">正在读取店铺状态…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="home-caption">按当地订单创建日汇总。付款金额包含付款后取消的订单，未扣退款。</p>
+  </section>
+  <section class="overview-status" aria-labelledby="overview-status-title">
+    <h2 id="overview-status-title">数据状态</h2>
+    <div class="home-status">
+      <div><b id="home-shop-health">正在检查店铺</b><span id="home-shop-note"></span></div>
+      <div><b id="home-change">付款订单日变化</b><span id="home-change-note"></span></div>
+      <div><b id="home-analytics">正在检查流量权限</b><span>商品曝光、点击与付款转化</span></div>
+      <div><b id="home-ad-health">正在读取广告快照</b><span id="home-ad-note"></span></div>
+    </div>
+  </section>
+</section>
+<section id="analysis" hidden>
+  <div class="home-kpis">
+    <div class="home-kpi"><span class="label">店铺付款订单</span><strong id="analysis-paid">—</strong><small id="analysis-paid-note"></small></div>
+    <div class="home-kpi"><span class="label">店铺取消率</span><strong id="analysis-cancel">—</strong><small id="analysis-cancel-note"></small></div>
+    <div class="home-kpi"><span class="label">广告花费</span><strong id="analysis-spend">—</strong><small id="analysis-spend-note"></small></div>
+    <div class="home-kpi"><span class="label" id="analysis-efficiency-label">广告效率</span><strong id="analysis-efficiency">—</strong><small id="analysis-efficiency-note"></small></div>
+  </div>
+  <div class="home-grid">
+    <section class="panel">
+      <div class="panel-head"><h2>付款订单趋势</h2><div class="analysis-legend"><span>本期</span><span>上期</span></div></div>
+      <div class="trend-plot"><canvas class="home-trend" id="analysis-trend" tabindex="0" aria-label="本期和上期付款订单趋势"></canvas></div>
+      <p class="home-caption" id="analysis-shop-period" role="status"></p>
+      <details class="home-caption"><summary>查看每日数据</summary><div class="scroll" id="analysis-trend-data"></div></details>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>异常提醒</h2></div>
+      <ul class="analysis-alerts" id="analysis-alerts" aria-live="polite"></ul>
+      <details class="home-caption"><summary>提醒规则</summary><p>同一站点付款订单较上期下降至少 30% 且少至少 5 单，或本期至少有 20 笔订单且取消率达 10%，会触发提醒。</p></details>
+    </section>
+  </div>
+  <section class="panel analysis-panel">
+    <div class="panel-head"><h2>站点表现</h2></div>
+    <div class="scroll" tabindex="0" aria-label="站点表现数据">
+      <table class="table analysis-table">
+        <thead><tr><th scope="col">站点</th><th scope="col" class="num">本期付款订单</th><th scope="col" class="num">上期付款订单</th><th scope="col" class="num">付款订单变化</th><th scope="col" class="num">本期付款金额</th><th scope="col" class="num">上期付款金额</th><th scope="col" class="num">本期取消率</th><th scope="col">数据状态</th></tr></thead>
+        <tbody id="analysis-sites"></tbody>
+      </table>
+    </div>
+    <p class="home-caption">金额按原币种展示，含付款后取消的订单，未扣退款。取消率为取消订单 ÷ 订单总量。</p>
+  </section>
+  <section class="panel analysis-panel">
+    <div class="panel-head"><h2>广告账户表现</h2></div>
+    <div class="scroll" tabindex="0" aria-label="广告账户表现数据">
+      <table class="table analysis-table">
+        <thead><tr><th scope="col">广告账户</th><th scope="col" class="num">配对天数</th><th scope="col" class="num">本期花费</th><th scope="col" class="num">上期花费</th><th scope="col" class="num">花费变化</th><th scope="col" class="num" id="analysis-ad-outcome"></th><th scope="col" class="num" id="analysis-ad-efficiency"></th></tr></thead>
+        <tbody id="analysis-accounts"></tbody>
+      </table>
+    </div>
+    <p class="home-caption" id="analysis-ad-period"></p>
+    <p class="home-caption">仅比较同一账户在两期对应日期都有记录的数据。店铺筛选仅影响店铺数据，广告账户筛选仅影响广告数据。</p>
+  </section>
+</section>
+<section id="overview" hidden>
+  <div class="cards" id="cards"></div>
+  <div class="grid">
+    <section class="panel">
+      <div class="panel-head"><h2>按日趋势</h2><div id="chart-controls" class="toggle" aria-label="趋势指标"></div></div>
+      <div id="chart"></div><p class="chart-foot" id="chart-detail" aria-live="polite"></p>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>账户花费分布</h2></div>
+      <p id="rank-label" class="rank-label"></p><div class="rank" id="rank"></div>
+    </section>
+  </div>
+  <section class="panel">
+    <div class="panel-head"><h2 id="accounts-title">账户表现</h2><button class="btn" id="open-campaigns">查看 GMV Max 明细</button></div>
+    <div id="accounts-table" class="scroll" tabindex="0" role="region" aria-labelledby="accounts-title"></div>
+  </section>
+</section>
+<section id="campaigns" hidden>
+  <div class="panel">
+    <div class="panel-head">
+      <h2 id="campaign-title">GMV Max 明细</h2>
+      <div class="toggle" aria-label="广告明细维度">
+        <button type="button" data-detail="campaigns" aria-pressed="true">广告系列</button>
+        <button type="button" data-detail="products" aria-pressed="false">商品</button>
+        <button type="button" data-detail="creatives" aria-pressed="false">创意素材</button>
+      </div>
+    </div>
+    <nav class="drill-path" id="ad-drill-path" aria-label="广告下钻路径"></nav>
+    <div class="detail-toolbar">
+      <label id="campaign-picker" hidden>广告系列<select id="campaign-select" aria-label="广告系列"></select></label>
+      <label id="product-picker" hidden>商品<select id="product-select" aria-label="商品"></select></label>
+      <div class="campaign-tools"><input id="search" type="search" placeholder="搜索名称或 ID" aria-label="搜索名称或 ID"><label><input id="zero" type="checkbox">有花费、零订单</label></div>
+      <button class="btn" id="query-creatives" type="button" hidden>查询素材</button>
+    </div>
+    <p id="campaign-note" class="caption"></p><div class="scroll" id="campaign-table" tabindex="0" role="region" aria-labelledby="campaign-title"></div>
+    <div class="foot"><span id="campaign-count"></span><div class="pager"><button class="btn" id="prev" type="button">上一页</button><span id="page-number"></span><button class="btn" id="next" type="button">下一页</button></div></div>
+  </div>
+</section>
+<section id="creative-library" hidden>
+  <section class="panel library-scope">
+    <div class="panel-head"><h2>分析范围</h2><p id="library-coverage" class="caption" role="status"></p></div>
+    <div class="library-fields">
+      <label>广告系列<select id="library-campaign"><option value="">全部系列</option></select></label>
+      <label>商品<select id="library-product"><option value="">全部商品</option></select></label>
+      <button class="btn" id="library-sync" type="button" disabled>补查素材报表</button>
+    </div>
+    <p id="library-selected-product" class="caption" hidden><a target="_blank" rel="noopener noreferrer"></a></p>
+    <details id="library-product-links" class="library-product-links" hidden>
+      <summary>查看商品标题和链接</summary>
+      <ul id="library-product-list"></ul>
+    </details>
+    <p class="caption" id="library-status" role="status"></p>
+  </section>
+  <section class="panel" aria-labelledby="library-title">
+    <div class="panel-head"><h2 id="library-title">素材表现排行</h2><span id="library-count" class="caption"></span></div>
+    <div class="library-fields">
+      <label>素材 ID<input id="library-search" type="search" placeholder="输入素材 ID"></label>
+      <label>最低花费（USD）<input id="library-min-spend" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label>最低归因订单<input id="library-min-orders" type="number" min="0" step="1" inputmode="numeric"></label>
+    </div>
+    <div id="library-table" class="scroll" tabindex="0" role="region" aria-labelledby="library-title"></div>
+    <div class="foot"><span>同一素材在不同系列或商品下各占一行。CPM 为花费 ÷ 商品展示次数 × 1,000。覆盖不足时，仅展示已查日期。</span>
+      <div class="pager"><button class="btn" id="library-prev" type="button" disabled>上一页</button><span id="library-page">1 / 1</span><button class="btn" id="library-next" type="button" disabled>下一页</button></div>
+    </div>
+  </section>
+  <dialog class="library-dialog" id="library-dialog" aria-labelledby="library-detail-title">
+    <div class="panel-head">
+      <div><h2 id="library-detail-title">素材详情</h2><p id="library-detail-context" class="caption"></p></div>
+      <form method="dialog"><button class="btn" type="submit">关闭</button></form>
+    </div>
+    <div class="library-detail-grid">
+      <section class="library-media" aria-label="素材预览">
+        <div id="library-player" class="library-player" hidden></div>
+        <p id="library-media-status" class="caption" role="status"></p>
+        <div class="library-media-actions">
+          <button id="library-embed" class="btn" type="button" hidden>用 TikTok 播放器预览</button>
+          <a id="library-download" class="btn" download hidden>下载官方素材</a>
+          <a id="library-public-download" class="btn" target="_blank" rel="noopener" hidden>下载 TikTok 视频</a>
+        </div>
+      </section>
+      <section class="library-trends" aria-label="素材逐日表现">
+        <div class="panel-head"><h3>每日表现</h3>
+          <label>指标<select id="library-trend-metric"><option value="orders">归因订单</option><option value="spend">花费（USD）</option><option value="roi">ROI</option><option value="cpm">CPM（USD）</option><option value="revenue">归因 GMV（USD）</option></select></label>
+        </div>
+        <div class="trend-plot"><canvas id="library-trend" class="home-trend" tabindex="0" aria-label="素材每日表现"></canvas></div>
+        <p id="library-trend-note" class="caption">未返回素材记录的日期留空。</p>
+      </section>
+    </div>
+  </dialog>
+</section>
+<section id="shop" hidden aria-label="店铺经营">
+  <iframe id="shop-frame" class="shop-frame" title="TikTok Shop 店铺经营" data-src="./shop.html?embedded=1"></iframe>
+</section>
+<section id="roadmap" hidden aria-label="年度经营规划">
+  <iframe id="roadmap-frame" class="roadmap-frame" title="SUNLU TikTok 2027 四品牌年度经营规划" data-src="./roadmap.html" allowfullscreen sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe>
+</section>
+</main></div>
+<script type="module">
+'use strict';
+import { createAnalysis, createOverview, plotTrend } from './overview.mjs';
+import { createCreativeLibrary } from './creative-library.mjs';
+const $ = id => document.getElementById(id);
+async function adsApi(path, input) {
+  const options = input === undefined ? {} : {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(input)
+  };
+  const response = await fetch('/api/ads/'+path,options);
+  if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('广告数据服务暂时无法访问。');
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.message || '数据请求失败。');
+  return result;
+}
+const initial = await adsApi('snapshot').catch(error=>{
+  $('action-status').textContent=error.message;
+  $('action-status').setAttribute('data-error','');
+  throw error;
+});
+let data = initial.snapshot;
+let liveConfigured = initial.liveConfigured;
+let liveAccounts = new Set(initial.liveAccountIds);
+let days, latestDay, monthStart, earliestSelectableDay, accountNames, campaignNames;
+function indexSnapshot() {
+  days = data.days;
+  latestDay = days.at(-1);
+  monthStart = latestDay.slice(0,7)+'-01';
+  earliestSelectableDay = days[0] < monthStart ? days[0] : monthStart;
+  accountNames = new Map(data.accounts);
+  campaignNames = new Map(data.campaigns.map(row=>[row.account+'|'+row.id,row.name]));
+}
+indexSnapshot();
+const dayMs = 86_400_000;
+const shiftDay = (day, offset) => new Date(Date.parse(day)+offset*dayMs).toISOString().slice(0,10);
+const metrics = {
+  gmv: [['spend','广告花费','money'],['orders','GMV Max 订单','int'],['revenue','归因收入','money'],['roi','平台 ROI','ratio']],
+  standard: [['spend','广告花费','money'],['impressions','展示','int'],['clicks','点击','int'],['ctr','CTR','pct']]
+};
+const metricIcons = {spend:'$',orders:'▤',revenue:'↗',roi:'◔',impressions:'◉',clicks:'↖',ctr:'%'};
+const titles = {
+  home:['经营总览','查看店铺销售、广告花费和数据覆盖'],
+  analysis:['运营分析','对比上期，查看站点变化与广告效率'],
+  overview:['广告投放','查看广告账户表现及每日趋势'],
+  campaigns:['广告投放','按广告系列、商品和创意素材查看 GMV Max 表现'],
+  'creative-library':['素材分析','横向比较 GMV Max 素材的归因订单、投入和回报'],
+  shop:['店铺经营','查看订单、流量和商品表现'],
+  roadmap:['2027 四品牌年度经营规划','查看全年时间轴、月度目标和项目进度']
+};
+const state = {view:'home',family:'gmv',start:monthStart,end:latestDay,account:'',metric:'spend',page:0,sort:'spend',desc:true,detail:'campaigns',campaign:'',product:''};
+let shopMarket = '';
+const businessOverview = createOverview({
+  openShop(market) { shopMarket=market; go('shop'); },
+  openAds() { go('overview'); },
+});
+const operationsAnalysis = createAnalysis({
+  openShop(market) { shopMarket=market; go('shop'); },
+  openAccount(account) { state.account=account; go('overview'); },
+});
+const creativeResults = new Map();
+const workspaceKey = 'SUNLU_TK_WORKSPACE_V1';
+const clockLabel = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const timeText = stamp => clockLabel.format(new Date(stamp));
+let savedAt = '';
+const rangeLength = () => (Date.parse(state.end)-Date.parse(state.start))/dayMs+1;
+const numeric = new Intl.NumberFormat('en-US');
+const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+const format = (value, style) => {
+  if (value == null || !Number.isFinite(value)) return '—';
+  if (style === 'money') return money.format(value);
+  if (style === 'pct') return (value * 100).toFixed(2) + '%';
+  if (style === 'ratio') return value.toFixed(2) + '×';
+  return numeric.format(value);
+};
+const html = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shortDate = day => day.slice(5).replace('-', '/');
+const sum = (rows, key) => {
+  const values = rows.map(r=>r[key]).filter(Number.isFinite);
+  return values.length ? values.reduce((a,b)=>a+b,0) : null;
+};
+const divide = (a,b) => a != null && b > 0 ? a / b : null;
+const collect = rows => {
+  const spend = sum(rows,'spend'), orders = sum(rows,'orders'), revenue = sum(rows,'revenue');
+  const impressions = sum(rows,'impressions'), clicks = sum(rows,'clicks');
+  return {spend,orders,revenue,impressions,clicks,roi:divide(revenue,spend),ctr:divide(clicks,impressions)};
+};
+const creativeLibrary = createCreativeLibrary({request:adsApi, collect, divide, format, html, plotTrend});
+const group = (rows, key) => {
+  const grouped = new Map();
+  for (const row of rows) {
+    const id = key(row);
+    if (!grouped.has(id)) grouped.set(id,[]);
+    grouped.get(id).push(row);
+  }
+  return grouped;
+};
+const scoped = (rows, start=state.start, end=state.end) => rows.filter(row => row.date >= start && row.date <= end && (!state.account || row.account === state.account));
+const accountSegments = rows => {
+  const byAccount = group(rows,r=>r.account);
+  return data.accounts.filter(([id]) => !state.account || id === state.account).map(([id,name])=> {
+    const matches = byAccount.get(id) || [];
+    return {id,name,coverage:matches.length,...collect(matches)};
+  }).sort((a,b)=>(b.spend ?? -Infinity)-(a.spend ?? -Infinity));
+};
+const campaignKey = row => row.account+'|'+(row.campaign || row.id);
+const matchingProducts = () => scoped(data.products).filter(row=>!state.campaign || campaignKey(row)===state.campaign);
+const creativePair = () => {
+  const [account,campaign] = state.campaign.split('|');
+  return {account,campaign,product:state.product,start:state.start,end:state.end};
+};
+const creativeKey = pair => [pair.account,pair.campaign,pair.product,pair.start,pair.end].join('|');
+function creativeState(pair) {
+  const loaded = creativeResults.get(creativeKey(pair));
+  if (loaded) return loaded;
+  const checked = data.creativeChecks.some(check=>check.account===pair.account && check.campaign===pair.campaign &&
+    check.product===pair.product && check.start<=pair.start && check.end>=pair.end);
+  return {status:checked?'checked':'new',rows:[]};
+}
+const detailMetrics = () => state.detail==='creatives' ? [...metrics.gmv,['impressions','商品展示','int'],['clicks','商品点击','int']] : metrics.gmv;
+const detailColumns = {
+  campaigns:[['name','广告系列'],['account','广告账户'],['type','类型']],
+  products:[['id','商品 ID'],['name','广告系列'],['account','广告账户']],
+  creatives:[['id','素材 ID'],['product','商品 ID'],['name','广告系列']]
+};
+function detailSegments() {
+  const query = $('search').value.trim().toLowerCase();
+  const rows = {
+    campaigns:()=>scoped(data.campaigns),
+    products:matchingProducts,
+    creatives:()=>creativeState(creativePair()).rows
+  }[state.detail]();
+  const grouped = group(rows,r=>campaignKey(r)+'|'+r.id);
+  return Array.from(grouped.values(), items => {
+    const last = items.at(-1);
+    const key = campaignKey(last);
+    const name = campaignNames.get(key) || last.campaign || last.id;
+    return {...last,key,name,...collect(items)};
+  }).filter(row => state.detail==='creatives' || [row.spend,row.orders,row.revenue].some(value => value != null && value !== 0))
+    .filter(row => !query || (row.name+' '+row.id).toLowerCase().includes(query))
+    .filter(row => !$('zero').checked || row.spend > 0 && row.orders === 0)
+    .sort((a,b) => {
+      const left = a[state.sort], right = b[state.sort];
+      if (left == null) return right == null ? 0 : 1;
+      if (right == null) return -1;
+      return (left-right)*(state.desc ? -1 : 1);
+    });
+}
+function renderCards(rows) {
+  const current = collect(rows);
+  const length = rangeLength();
+  const previousStart = shiftDay(state.start,-length);
+  const baseline = scoped(data[state.family],previousStart,shiftDay(state.start,-1));
+  const prior = collect(baseline);
+  const comparable = previousStart >= days[0] && state.end < latestDay &&
+    baseline.length > 0 && periodCoverageMatches(rows,baseline);
+  $('cards').innerHTML = metrics[state.family].map(([key,label,kind]) => {
+    const val = current[key], previous = prior[key];
+    const change = comparable && val != null && previous > 0 ? (val-previous)/previous : null;
+    const delta = change == null ? '' : (change > 0 ? '+' : '')+(100*change).toFixed(1)+'%';
+    const direction = key === 'spend' || change == null || change === 0 ? '' : change > 0 ? 'up' : 'down';
+    const caption = delta ? '<span class="'+direction+'">'+delta+'</span> · 较前 '+length+' 日' : val == null ? '暂无可用数据' : state.start===latestDay ? '盘中快照' : '';
+    return '<article class="card"><div class="card-top"><span class="metric-icon" aria-hidden="true">'+metricIcons[key]+'</span><div class="label">'+label+'</div></div><div class="value">'+format(val,kind)+'</div><div class="cap">'+caption+'</div></article>';
+  }).join('');
+}
+function periodCoverageMatches(current,previous) {
+  const counts = rows => JSON.stringify([...group(rows,r=>r.account)].map(([id,items])=>[id,items.length]).sort());
+  return counts(current) === counts(previous);
+}
+function updateAdTicks() {
+  const ticks = $('chart').querySelector('.ticks');
+  if (!ticks || !ticks.clientWidth) return;
+  const labels = Array.from(ticks.children);
+  const fontSize = parseFloat(getComputedStyle(labels[0]).fontSize) || 13;
+  const count = Math.min(labels.length,Math.max(2,Math.floor(ticks.clientWidth/(fontSize*4))));
+  const visible = new Set(Array.from({length:count},(_,index)=>Math.round(index*(labels.length-1)/Math.max(1,count-1))));
+  labels.forEach((label,index)=>{label.style.visibility=visible.has(index)?'visible':'hidden';});
+}
+function renderChart() {
+  const options = metrics[state.family];
+  const [,label,kind] = options.find(([key])=>key===state.metric) || options[0];
+  const chartDays = Array.from({length:rangeLength()},(_,offset)=>shiftDay(state.start,offset));
+  const trend = group(scoped(data[state.family]),r=>r.date);
+  const points = chartDays.map(day=>[day,collect(trend.get(day)||[])[state.metric]]);
+  const high = Math.max(0,...points.map(p=>p[1]??0));
+  const power = high ? 10**Math.floor(Math.log10(high)) : 1;
+  const ceiling = high ? Math.ceil(high/power*2)*power/2 : kind==='pct' ? .01 : 1;
+  const axisText = value => kind==='money' ? '$'+Intl.NumberFormat('en-US',{notation:'compact'}).format(value) : kind==='pct' ? (value*100).toFixed(1)+'%' : Intl.NumberFormat('en-US',{notation:'compact'}).format(value)+(kind==='ratio'?'×':'');
+  $('chart-controls').innerHTML = options.map(([key,name])=>'<button data-metric="'+key+'" aria-pressed="'+(state.metric===key)+'">'+name+'</button>').join('');
+  if (points.every(([,value])=>value==null)) {
+    $('chart').innerHTML='<p class="empty">当前账户在快照范围内没有该指标的记录。</p>';
+    $('chart-detail').textContent='';
+    return;
+  }
+  const bars = points.map(([day,value],index)=> {
+    const description=shortDate(day)+' · '+label+' '+format(value,kind)+(day===days.at(-1)?' · 盘中':'');
+    const classes=['barcell','selected',day===latestDay?'partial':'',value==null?'missing':value===0?'zero':''].join(' ');
+    return '<button class="'+classes+'" aria-label="'+html(description)+'" data-point="'+index+'" title="'+html(description)+'"><span class="bar" style="height:'+Math.max(0,(value??0)/ceiling*100)+'%"></span></button>';
+  }).join('');
+  const gridStyle = 'style="grid-template-columns:repeat('+chartDays.length+',minmax(0,1fr))"';
+  $('chart').innerHTML='<div class="plot"><div class="axis">'+[1,.75,.5,.25,0].map(p=>'<span>'+axisText(p*ceiling)+'</span>').join('')+'</div><div class="bars" '+gridStyle+'>'+bars+'</div><div></div><div class="ticks" '+gridStyle+'>'+chartDays.map(d=>'<span>'+shortDate(d)+'</span>').join('')+'</div></div>';
+  updateAdTicks();
+  const detail = [
+    chartDays.includes(days.at(-1)) ? '虚线柱为盘中数据。' : '',
+    points.some(([,value])=>value==null) ? '虚线短线为缺失记录。' : ''
+  ].filter(Boolean).join(' ');
+  $('chart-detail').textContent=detail;
+  $('chart').querySelectorAll('.barcell').forEach(button=> {
+    const reveal = () => { $('chart-detail').textContent=button.getAttribute('aria-label'); };
+    button.addEventListener('mouseenter',reveal);
+    button.addEventListener('focus',reveal);
+    button.addEventListener('click',reveal);
+  });
+  $('chart').onmouseleave = () => { $('chart-detail').textContent=detail; };
+}
+function renderRank(accounts) {
+  const ranked = accounts.filter(row=>row.spend>0);
+  const total = sum(ranked,'spend');
+  $('rank-label').textContent=state.account ? '当前账户 · USD' : '占所选账户总花费的比例 · USD';
+  $('rank').innerHTML = ranked.length ? ranked.map(row=>{
+    const share = (100*row.spend/total).toFixed(1);
+    return '<button data-account="'+html(row.id)+'" title="筛选 '+html(row.name)+'"><span class="rank-top"><span>'+html(row.name)+'</span><b>'+share+'%</b></span><span class="track"><i style="width:'+share+'%"></i></span></button>';
+  }).join('') : '<p class="empty">当前范围暂无正花费记录</p>';
+}
+const header = (columns, sortable=false) => '<thead><tr>'+columns.map(([key, label, style]) => {
+  const active = sortable && style && key===state.sort;
+  return '<th scope="col"'+(style?' class="num"':'')+(active?' aria-sort="'+(state.desc?'descending':'ascending')+'"':'')+'>'+ (sortable&&style?'<button data-sort="'+key+'">'+label+(active?(state.desc?' ↓':' ↑'):'')+'</button>':label)+'</th>';
+}).join('')+'</tr></thead>';
+const metricCells = (row,columns) => columns.map(([key,,style])=>'<td class="num">'+format(row[key],style)+'</td>').join('');
+const adParents = new Map();
+function renderAccounts(accounts) {
+  const columns = metrics[state.family];
+  $('accounts-table').innerHTML='<table class="table">'+header([['name','广告账户'],...columns,['status','报表覆盖']])+'<tbody>'+accounts.map(row=>'<tr><td><button class="link" data-drill-account="'+html(row.id)+'" title="查看 GMV Max 系列">'+html(row.name)+' <span aria-hidden="true">›</span></button></td>'+metricCells(row,columns)+'<td><span class="pill '+(row.coverage?'ok':'')+'">'+(row.coverage?row.coverage+'/'+rangeLength()+' 天':'暂无记录')+'</span></td></tr>').join('')+'</tbody></table>';
+}
+function renderAdPath() {
+  const crumb = (level,label) => '<button type="button" class="link" data-ad-parent="'+level+'">'+html(label)+'</button>';
+  const current = label => '<span aria-current="step">'+html(label)+'</span>';
+  const steps = [crumb('overview','广告账户'+(state.account?' · '+accountNames.get(state.account):''))];
+  if (state.detail==='campaigns') steps.push(current('广告系列'));
+  else {
+    steps.push(crumb('campaigns',campaignNames.get(state.campaign)||'广告系列'));
+    if (state.detail==='products') steps.push(current('商品'));
+    else steps.push(crumb('products',state.product?'商品 '+state.product:'商品'),current('创意素材'));
+  }
+  $('ad-drill-path').innerHTML=steps.join('<span aria-hidden="true">›</span>');
+}
+function renderCampaigns() {
+  const kind = state.detail;
+  const creative = kind==='creatives';
+  document.querySelectorAll('[data-detail]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.detail===kind)));
+  $('campaign-picker').hidden = kind==='campaigns';
+  $('product-picker').hidden = $('query-creatives').hidden = !creative;
+  $('search').placeholder = kind==='campaigns' ? '搜索系列名称或 ID' : kind==='products' ? '搜索商品 ID 或系列' : '搜索素材 ID 或系列';
+  if (kind!=='campaigns') {
+    const options = new Map(scoped(data.products).map(row=>[campaignKey(row),campaignNames.get(campaignKey(row))||row.campaign]));
+    if (!options.has(state.campaign)) state.campaign='';
+    $('campaign-select').innerHTML='<option value="">'+(creative?'请选择系列':'全部系列')+'</option>'+[...options].map(([key,name])=>'<option value="'+html(key)+'">'+html(name)+'</option>').join('');
+    $('campaign-select').value=state.campaign;
+  }
+  if (creative) {
+    const ids = state.campaign ? [...new Set(matchingProducts().map(row=>row.id))] : [];
+    if (!ids.includes(state.product)) state.product='';
+    $('product-select').innerHTML='<option value="">请选择商品</option>'+ids.map(id=>'<option>'+html(id)+'</option>').join('');
+    $('product-select').disabled=!state.campaign;
+    $('product-select').value=state.product;
+  }
+  renderAdPath();
+  const pair = creative ? creativePair() : null;
+  const result = creative ? creativeState(pair) : null;
+  $('query-creatives').disabled = !state.product || rangeLength()>30 || (creative && result.status==='loading');
+  $('query-creatives').textContent = creative && result.status==='loading' ? '查询中…' : '查询素材';
+  const rows = detailSegments(), columns = detailMetrics(), size = 12;
+  const pages = Math.max(1,Math.ceil(rows.length/size));
+  state.page = Math.min(state.page,pages-1);
+  $('prev').disabled=state.page===0;
+  $('next').disabled=state.page===pages-1;
+  $('page-number').textContent=(state.page+1)+' / '+pages;
+  $('campaign-count').textContent=rows.length+' 条';
+  $('campaign-note').textContent=kind==='campaigns' ? '点击广告系列可查看该系列的商品。' : kind==='products' ? '当前报表按商品 ID 展示。点击商品可查看对应系列的创意素材。' : '素材按广告系列和商品查询，数据口径与系列和商品报表独立。';
+  let empty = '当前筛选下没有符合条件的记录。';
+  if (creative && !state.product) empty='请先选择广告系列和商品。';
+  else if (creative && rangeLength()>30) empty='素材报表单次最多查询 30 天，请缩短日期区间。';
+  else if (creative && result.status==='loading') empty='正在请求素材报表…';
+  else if (creative && result.status==='error') empty=result.message;
+  else if (creative && result.status==='new') empty='尚未查询这组素材。点击「查询素材」获取报表。';
+  else if (creative && !result.rows.length) empty='本区间的报表未返回素材记录。';
+  $('campaign-table').innerHTML=rows.length ? '<table class="table">'+header([...detailColumns[kind],...columns],true)+'<tbody>'+rows.slice(state.page*size,(state.page+1)*size).map(row=>'<tr>'+detailCells(row,kind)+metricCells(row,columns)+'</tr>').join('')+'</tbody></table>' : '<p class="empty">'+html(empty)+'</p>';
+}
+function detailCells(row,kind) {
+  const account=html(accountNames.get(row.account));
+  const name=html(row.name);
+  const key=html(row.key);
+  const id=html(row.id);
+  const type=html(row.type==='PRODUCT'?'商品':row.type==='LIVE'?'直播':row.type||'—');
+  if (kind==='campaigns') return '<td><button class="link" data-campaign-key="'+key+'">'+name+'</button></td><td>'+account+'</td><td><span class="pill">'+type+'</span></td>';
+  if (kind==='products') return '<td><button class="link" data-campaign-key="'+key+'" data-product-id="'+id+'">'+id+'</button></td><td>'+name+'</td><td>'+account+'</td>';
+  return '<td>'+id+'</td><td>'+html(row.product)+'</td><td>'+name+'</td>';
+}
+function render() {
+  const [title,subtitle] = titles[state.view];
+  $('title').textContent=title;
+  $('subtitle').textContent=subtitle;
+  for (const view of Object.keys(titles)) $(view).hidden=state.view!==view;
+  document.querySelectorAll('.nav [data-view]').forEach(button=> {
+    const selected=state.view==='campaigns'?'overview':state.view;
+    if (button.dataset.view===selected) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+  const planning = state.view==='roadmap';
+  const shopping = state.view==='shop';
+  const home = state.view==='home';
+  const analysis = state.view==='analysis';
+  const library = state.view==='creative-library';
+  $('filter-card').hidden=planning||shopping;
+  $('page-actions').hidden=shopping;
+  $('snapshot-tag').hidden=planning;
+  $('ad-tabs').hidden=home||analysis||planning||shopping||library;
+  for(const tab of $('ad-tabs').querySelectorAll('button')) tab.setAttribute('aria-pressed',String(tab.dataset.view===state.view));
+  $('report-filter').hidden=home||library;
+  $('account-filter').hidden=home;
+  $('market-filter-label').hidden=!home;
+  $('analysis-market-label').hidden=!analysis;
+  $('export').title=home?'导出站点对比':analysis?'导出运营分析':library?'导出素材排行':'导出当前广告报表';
+  if (shopping) {
+    const frame = $('shop-frame');
+    const target = frame.dataset.src + '&' + new URLSearchParams({market:shopMarket||'ALL',start:state.start,end:state.end});
+    if (frame.getAttribute('src') !== target) frame.setAttribute('src',target);
+    return;
+  }
+  if (home) {
+    $('context').textContent=state.start+' 至 '+state.end+' · 店铺按站点筛选 · 广告卡片覆盖全部已载入账户';
+    businessOverview.show({start:state.start,end:state.end,snapshot:data});
+    return;
+  }
+  if (planning) {
+    const frame = $('roadmap-frame');
+    if (!frame.hasAttribute('src')) frame.src = frame.dataset.src;
+    return;
+  }
+  $('family').disabled=state.view==='campaigns';
+  $('family').value=state.family;
+  $('account').value=state.account;
+  if (library) {
+    $('context').textContent=state.start+' 至 '+state.end+' · GMV Max 素材报表';
+    creativeLibrary.show({start:state.start,end:state.end,account:state.account,accountNames,campaignNames,asOf:data.asOf});
+    return;
+  }
+  if (analysis) {
+    $('context').textContent=state.start+' 至 '+state.end+' · 与之前同等天数对比 · 仅比较已结束日期';
+    operationsAnalysis.show({...state,snapshot:data});
+    return;
+  }
+  const {start:first,end:last} = state;
+  const range = first===last ? first : first+' 至 '+last;
+  const rows = scoped(data[state.family]);
+  const coverage = new Set(rows.map(row=>row.account)).size;
+  const status = state.view==='campaigns' ? {campaigns:'广告系列报表',products:'商品报表',creatives:'创意素材报表'}[state.detail] : coverage+' / '+(state.account?1:data.accounts.length)+' 个账户返回记录';
+  $('context').innerHTML='<span class="dot"></span><span>'+range+' · '+status+(first<days[0]?' · 快照数据始于 '+days[0]:'')+(last===latestDay?' · 包含盘中数据，可能继续回补':'')+'</span>';
+  if (state.view==='campaigns') { renderCampaigns(); return; }
+  $('open-campaigns').hidden=state.family!=='gmv';
+  const accounts = accountSegments(rows);
+  renderCards(rows);
+  renderChart();
+  renderRank(accounts);
+  renderAccounts(accounts);
+}
+function go(view) {
+  state.view=view;
+  const linkedViews = ['shop','home','analysis','creative-library'];
+  if (linkedViews.includes(view)) history.replaceState(null,'','#'+view);
+  else if (linkedViews.includes(location.hash.slice(1))) history.replaceState(null,'',location.pathname+location.search);
+  state.page=0;
+  if (view==='campaigns' && state.family!=='gmv') { state.family='gmv'; state.metric='spend'; }
+  render();
+  window.scrollTo(0,0);
+}
+function exportCsv() {
+  const campaign = state.view==='campaigns';
+  const columns = campaign ? detailMetrics() : metrics[state.family];
+  const asNumber = (value,kind) => value == null ? '' : value.toFixed(kind==='int'?0:kind==='money'?2:kind==='pct'?6:4);
+  const values = row => columns.map(([key,,kind])=>asNumber(row[key],kind));
+  const header = columns.map(([,label,kind])=>label+(kind==='money'?' (USD)':kind==='pct'?' (比例)':''));
+  const detailPrefix = {
+    campaigns:[['系列 ID','系列名称','广告账户','类型'],row=>[row.id,row.name,accountNames.get(row.account),row.type]],
+    products:[['商品 ID','系列 ID','系列名称','广告账户'],row=>[row.id,row.campaign,row.name,accountNames.get(row.account)]],
+    creatives:[['素材 ID','商品 ID','系列 ID','系列名称','广告账户'],row=>[row.id,row.product,row.campaign,row.name,accountNames.get(row.account)]]
+  };
+  const [prefix, rowValues] = detailPrefix[state.detail];
+  const rows = campaign ? [[...prefix,...header],...detailSegments().map(row=>[...rowValues(row),...values(row)])] : [['广告账户','覆盖天数',...header],...accountSegments(scoped(data[state.family])).map(row=>[row.name,row.coverage,...values(row)])];
+  const csvCell = value => '"'+String(value??'').replace(/^[=+@\-]/,"'$&").replace(/"/g,'""')+'"';
+  const blob = new Blob(['\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a'); link.href=url; link.download='SUNLU-'+state.family+'-'+(campaign?state.detail:state.view)+'-'+state.start+'_'+state.end+'.csv'; link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function setMessage(message,error=false) {
+  $('action-status').textContent=message;
+  $('action-status').toggleAttribute('data-error',error);
+}
+function updateSavedLabel() {
+  $('save-time').textContent=savedAt?'上次保存 '+timeText(savedAt)+'（北京时间）':'当前浏览器尚未手动保存';
+}
+function updateSnapshotControls() {
+  $('account').innerHTML='<option value="">全部广告账户</option>'+data.accounts.map(([id,name])=>'<option value="'+html(id)+'">'+html(name+(liveAccounts.has(id)?'':'（历史）'))+'</option>').join('');
+  $('snapshot-tag').textContent='数据更新 '+timeText(data.asOf)+' · '+liveAccounts.size+'/'+data.accounts.length+' 个账户可更新';
+  $('refresh').title=liveConfigured?'从 TikTok 官方 API 拉取最新广告数据':'重新加载服务器上的广告快照';
+  for (const [id,key] of [['start-date','start'],['end-date','end']]) {
+    $(id).min=earliestSelectableDay;
+    $(id).max=latestDay;
+    $(id).value=state[key];
+  }
+}
+function hasShopReports() { return ['home','analysis'].includes(state.view); }
+function validDateRange(start,end) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end) &&
+    start>=earliestSelectableDay && start<=end && end<=latestDay &&
+    (!(hasShopReports()||state.view==='creative-library')||Date.parse(end)-Date.parse(start)<92*dayMs);
+}
+function applyDates() {
+  const first=$('start-date').value, last=$('end-date').value;
+  if (!validDateRange(first,last) || !$('date-picker').checkValidity()) {
+    $('date-error').textContent=(hasShopReports()||state.view==='creative-library')?'请选择有效日期，查询区间最多 92 天。':'请选择有效日期，结束日期须等于或晚于开始日期。';
+    $('date-error').hidden=false;
+    return false;
+  }
+  $('date-error').hidden=true;
+  state.start=first;
+  state.end=last;
+  state.page=0;
+  return true;
+}
+function restoreWorkspace() {
+  try {
+    const saved=JSON.parse(localStorage.getItem(workspaceKey));
+    if (!saved || !Number.isFinite(Date.parse(saved.savedAt))) return;
+    savedAt=saved.savedAt;
+    if (Object.hasOwn(titles,saved.view)) state.view=saved.view;
+    if (Object.hasOwn(metrics,saved.family)) state.family=saved.family;
+    if (accountNames.has(saved.account)) state.account=saved.account;
+    if (!saved.followMonth && validDateRange(saved.start,saved.end)) {
+      state.start=saved.start;
+      state.end=saved.end;
+    }
+    if (Object.hasOwn(detailColumns,saved.detail)) state.detail=saved.detail;
+    state.campaign=typeof saved.campaign==='string'?saved.campaign:'';
+    state.product=typeof saved.product==='string'?saved.product:'';
+    operationsAnalysis.selectMarket(typeof saved.analysisMarket==='string'?saved.analysisMarket:'');
+  } catch { /* A fresh browser starts with the default workspace. */ }
+}
+function saveWorkspace() {
+  if (['home','analysis','overview','campaigns','creative-library'].includes(state.view) && !applyDates()) {
+    setMessage('日期区间有误，暂未保存。',true);
+    return;
+  }
+  try {
+    const frame=$('roadmap-frame');
+    if (frame.hasAttribute('src')) {
+      const savePlan=frame.contentWindow?.savePlanningChanges;
+      if (typeof savePlan!=='function') throw new Error('经营规划正在加载，请稍后再保存。');
+      const result=savePlan();
+      if (!result.ok) throw new Error(result.message);
+    }
+    const now=new Date().toISOString();
+    const {view,family,account,start,end,detail,campaign,product}=state;
+    localStorage.setItem(workspaceKey,JSON.stringify({view,family,account,start,end,detail,campaign,product,analysisMarket:operationsAnalysis.market(),savedAt:now,followMonth:start===monthStart&&end===latestDay}));
+    savedAt=now;
+    updateSavedLabel();
+    setMessage('已保存到当前浏览器。');
+    render();
+  } catch(error) { setMessage(error.message || '当前浏览器无法保存。',true); }
+}
+async function refreshAds() {
+  const button=$('refresh');
+  button.disabled=true;
+  button.textContent=liveConfigured?'更新中…':'读取中…';
+  setMessage(liveConfigured?'正在查询 TikTok Ads，请稍候。':'');
+  if (state.view==='home') businessOverview.show({start:state.start,end:state.end,snapshot:data,refresh:true});
+  if (state.view==='analysis') operationsAnalysis.show({...state,snapshot:data,refresh:true});
+  try {
+    const result=await adsApi('refresh',{});
+    const wholeMonth=state.start===monthStart && state.end===latestDay;
+    const followingEnd=state.end===latestDay;
+    if (data.asOf!==result.snapshot.asOf) creativeResults.clear();
+    data=result.snapshot;
+    liveConfigured=result.liveConfigured;
+    liveAccounts=new Set(result.liveAccountIds);
+    indexSnapshot();
+    if (wholeMonth) state.start=monthStart;
+    if (followingEnd) state.end=latestDay;
+    if (!accountNames.has(state.account)) state.account='';
+    updateSnapshotControls();
+    render();
+    setMessage(result.mode==='live'?'已通过 TikTok 官方 API 更新 '+liveAccounts.size+' 个已授权账户。':'已读取服务器上的历史快照。当前没有可在线更新的账户。');
+  } catch(error) { setMessage(error.message,true); }
+  finally { button.disabled=false;button.textContent='同步数据'; }
+}
+async function queryCreatives() {
+  if (!state.product || rangeLength()>30) return;
+  const pair=creativePair(),key=creativeKey(pair);
+  const previous=creativeState(pair);
+  if (previous.status==='loading') return;
+  const visible=()=>state.view==='campaigns' && state.detail==='creatives' && creativeKey(creativePair())===key;
+  creativeResults.set(key,{status:'loading',rows:previous.rows});
+  setMessage('');
+  renderCampaigns();
+  try {
+    const result=await adsApi('creatives',pair);
+    if (result.mode!=='live' && result.mode!=='local') throw new Error(result.message || '暂时无法查询素材。');
+    creativeResults.set(key,{status:'checked',rows:result.rows});
+    creativeLibrary.invalidate();
+    if (visible()) setMessage(result.mode==='local'?'已从本地载入素材报表。':result.rows.length?'已载入素材报表。':'本区间没有素材记录。');
+  } catch(error) {
+    creativeResults.set(key,{status:'error',rows:previous.rows,message:error.message});
+    if (visible()) setMessage(error.message,true);
+  }
+  if (visible()) renderCampaigns();
+}
+function saveAdParent(level) {
+  const {start,end,...filters}=state;
+  adParents.set(level,{filters,search:$('search').value,zero:$('zero').checked,scroll:window.scrollY});
+}
+function returnToAdParent(level) {
+  const saved=adParents.get(level);
+  if (!saved) {
+    if (level==='overview') go('overview');
+    else openDetail(level);
+    return;
+  }
+  Object.assign(state,saved.filters);
+  $('search').value=saved.search;
+  $('zero').checked=saved.zero;
+  setMessage('');
+  render();
+  window.scrollTo(0,saved.scroll);
+  const target=level==='overview'?$('accounts-table'):$('campaign-table');
+  target.focus({preventScroll:true});
+}
+function openDetail(detail) {
+  state.detail=detail;
+  state.page=0;
+  state.sort='spend';
+  state.desc=true;
+  $('search').value='';
+  $('zero').checked=false;
+  setMessage('');
+  render();
+}
+restoreWorkspace();
+if (location.hash==='#shop') state.view='shop';
+if (location.hash==='#home') state.view='home';
+if (location.hash==='#analysis') state.view='analysis';
+if (location.hash==='#creative-library') state.view='creative-library';
+updateSnapshotControls();
+updateSavedLabel();
+for (const id of ['family','account']) $(id).addEventListener('change',event=>{
+  state[id]=event.target.value;
+  if (id==='family') state.metric='spend';
+  if (id==='account') adParents.clear();
+  state.page=0;
+  render();
+});
+for (const id of ['start-date','end-date']) {
+  $(id).addEventListener('input',()=>{ $('date-error').hidden = true; });
+}
+$('date-picker').addEventListener('submit',event=>{
+  event.preventDefault();
+  if (applyDates()) render();
+});
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if (!button) return;
+  const {view,metric,account,sort,detail,campaignKey,productId,drillAccount,adParent}=button.dataset;
+  if (view) { go(view); return; }
+  if (adParent) { returnToAdParent(adParent); return; }
+  if (detail) { openDetail(detail); return; }
+  if (drillAccount) {
+    adParents.clear();
+    saveAdParent('overview');
+    Object.assign(state,{view:'campaigns',account:drillAccount,campaign:'',product:'',family:'gmv',metric:'spend'});
+    openDetail('campaigns');
+    $('ad-drill-path').scrollIntoView({block:'nearest'});
+    $('search').focus({preventScroll:true});
+    return;
+  }
+  if (campaignKey) {
+    saveAdParent(state.detail);
+    if (!productId) adParents.delete('products');
+    state.campaign=campaignKey;
+    state.product=productId||'';
+    openDetail(productId?'creatives':'products');
+    $('campaign-select').focus();
+    if (productId && creativeState(creativePair()).status==='new') void queryCreatives();
+    return;
+  }
+  if (metric) { state.metric=metric; renderChart(); $('chart-controls').querySelector('[aria-pressed=true]')?.focus(); }
+  if (account) { state.account=account; state.page=0; render(); $('account').focus(); }
+  if (sort) { state.desc=state.sort===sort?!state.desc:true; state.sort=sort; state.page=0; renderCampaigns(); $('campaign-table').querySelector('[aria-sort] button')?.focus(); }
+});
+for (const id of ['search','zero']) $(id).addEventListener('input',()=>{state.page=0;renderCampaigns();});
+$('open-campaigns').onclick=()=>go('campaigns');
+new ResizeObserver(updateAdTicks).observe($('chart'));
+$('prev').onclick=()=>{state.page--;renderCampaigns();};
+$('next').onclick=()=>{state.page++;renderCampaigns();};
+$('export').onclick=()=>{
+  if(state.view==='creative-library') {
+    if (!creativeLibrary.exportReport()) setMessage('当前没有可导出的素材。',true);
+    return;
+  }
+  if(state.view==='analysis') {
+    if (!operationsAnalysis.exportReport()) setMessage('当前没有可导出的运营分析数据。',true);
+    return;
+  }
+  if(state.view!=='home') { exportCsv(); return; }
+  if(!businessOverview.exportMarkets()) setMessage('站点数据正在加载，请稍后导出。',true);
+};
+$('refresh').onclick=refreshAds;
+window.addEventListener('message',event=>{
+  const frame=$('shop-frame');
+  if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='sunlu-shop-height'){
+    const height=event.data.height;
+    if(Number.isFinite(height)&&height>=0&&height<100000) frame.style.height=Math.ceil(height)+'px';
+  }
+});
+$('save').onclick=saveWorkspace;
+$('query-creatives').onclick=queryCreatives;
+$('campaign-select').onchange=event=>{adParents.delete('products');state.campaign=event.target.value;state.product='';state.page=0;renderCampaigns();};
+$('product-select').onchange=event=>{state.product=event.target.value;state.page=0;renderCampaigns();};
+render();
+</script>
+</body></html>

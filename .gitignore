@@ -1,0 +1,17 @@
+# Local API credentials
+/tk_data_token.json
+/xiong_data.txt
+/marketing-access*.json
+/connection.json
+/.env
+/.env.*
+!/.env.example
+
+# Local reports and database files
+/ads-snapshot.json
+/ads-snapshot.pending.json
+*.sqlite*
+
+# Dependencies and logs
+/node_modules/
+*.log

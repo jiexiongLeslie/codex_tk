@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="tile" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#262452"/><stop offset="1" stop-color="#101427"/>
+    </linearGradient>
+    <linearGradient id="tint-t" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#8fffea"/><stop offset="1" stop-color="#17d2fc"/>
+    </linearGradient>
+    <linearGradient id="tint-k" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#ffaef7"/><stop offset="1" stop-color="#ff4494"/>
+    </linearGradient>
+    <linearGradient id="trail">
+      <stop stop-color="#16e8ff"/><stop offset=".55" stop-color="#9283fa"/><stop offset="1" stop-color="#ff569e"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="16" fill="url(#tile)" stroke="#6c65ae" stroke-width="1.3"/>
+  <path d="M8 44C8 54 59 46 57 27M7 34C6 25 26 15 43 14" fill="none" stroke="url(#trail)" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+  <path d="M12 22h23l-1.8 6.4h-8.1l-3.3 17h-7.3l3.3-17h-7.1Z" transform="translate(1 1.5)" fill="#17d2fc" opacity=".34"/>
+  <path d="M12 22h23l-1.8 6.4h-8.1l-3.3 17h-7.3l3.3-17h-7.1Z" fill="url(#tint-t)"/>
+  <path d="M35.5 23h7.2l-1.8 9 9.3-9h8.1L46.7 34.2l6.8 11.2h-8.2l-5-8.1-1.6 8.1h-7.2Z" transform="translate(1 1.5)" fill="#ff4494" opacity=".34"/>
+  <path d="M35.5 23h7.2l-1.8 9 9.3-9h8.1L46.7 34.2l6.8 11.2h-8.2l-5-8.1-1.6 8.1h-7.2Z" fill="url(#tint-k)"/>
+  <path fill="#fff" d="m51 8 1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4Z"/>
+  <circle cx="12" cy="17" r="1.4" fill="#87fcef"/><circle cx="49" cy="53" r="1.8" fill="#ff94dd"/>
+</svg>

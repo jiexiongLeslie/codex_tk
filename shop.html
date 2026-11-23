@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/tk-mark.svg" type="image/svg+xml">
+<title>SUNLU · 店铺经营</title>
+<style>
+  :root { color-scheme: light; font-family: Inter, "Microsoft YaHei", system-ui, sans-serif; color: #27263b; background: #f5f5fb; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; }
+  main { max-width: 1330px; padding: 34px 24px; margin: auto; }
+  .embedded { background: transparent; }
+  .embedded main { max-width: none; padding: 0 0 18px; }
+  .embedded .page-heading { display: none; }
+  .embedded header { justify-content: end; }
+  .embedded #filters-panel { margin-top: 6px; }
+  header { display: flex; align-items: start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  h1 { margin: 10px 0; font-size: clamp(26px, 4vw, 36px); }
+  h2 { margin: 0 0 14px; font-size: 17px; }
+  p { line-height: 1.6; margin: 8px 0; }
+  a { color: #5941a4; }
+  header a { display: inline-block; text-decoration: none; font-weight: 650; }
+  .muted { color: #625f75; font-size: 14px; }
+  .panel, .metric { background: #fff; border: 1px solid #dedbea; border-radius: 14px; padding: 18px; box-shadow: 0 5px 15px #39266a08; }
+  .panel { margin-top: 18px; }
+  .toolbar { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+  .setup { display: grid; gap: 12px; margin: 14px 0; }
+  .setup-link { max-width: 740px; }
+  .setup-actions, .setup-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  #settings { scroll-margin-top: 16px; }
+  label { display: grid; gap: 6px; font-size: 14px; }
+  input, select, button { font: inherit; min-height: 39px; padding: 8px 12px; border-radius: 8px; }
+  input, select { border: 1px solid #c8c3da; background: #fff; color: #27263b; }
+  button { background: #6248ad; border: 1px solid #6248ad; color: #fff; font-weight: 650; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 2px solid #7456cf; outline-offset: 2px; }
+  .metrics { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+  .metric { display: grid; gap: 8px; }
+  .metric strong { font-size: 22px; overflow-wrap: anywhere; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { white-space: nowrap; padding: 10px; text-align: right; border-bottom: 1px solid #eeecf5; }
+  th { color: #625f75; font-weight: 650; }
+  th:first-child, th:nth-child(2), td:first-child, td:nth-child(2) { text-align: left; }
+  .message { min-height: 1.6em; }
+  .error { color: #9f1931; }
+  .badge { display: inline-block; padding: 4px 8px; border-radius: 20px; background: #f0eef6; color: #5d5870; font-size: 12px; font-weight: 650; }
+  .badge[data-state="ready"] { background: #e5f4ed; color: #146543; }
+  .badge[data-state="error"] { background: #fbe8eb; color: #9f1931; }
+  .market-link { background: none; border: 0; color: #5941a4; min-height: auto; padding: 3px 0; }
+  .market-link:hover { text-decoration: underline; }
+  .number { font-variant-numeric: tabular-nums; }
+  .market-note { display: block; font-size: 12px; color: #625f75; white-space: normal; min-width: 104px; max-width: 220px; }
+  #market-overview th:nth-child(3), #market-overview td:nth-child(3) { text-align: left; }
+  .toolbar input, .toolbar select { min-width: 135px; }
+  .traffic-table td:first-child, .traffic-table th:first-child { text-align: left; }
+  .chart-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin-top: 18px; }
+  .chart-card { min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid #eeecf5; border-radius: 10px; }
+  .chart-card figcaption { font-weight: 650; }
+  .chart-card canvas { width: 100%; height: 200px; display: block; }
+  .chart-card details { margin-top: 8px; font-size: 13px; }
+  .product-pickers > label { min-width: 0; }
+  .product-pickers select { width: min(100%, 330px); }
+  @media (max-width: 900px) { .chart-grid { grid-template-columns: minmax(0,1fr); } }
+  @media (max-width: 540px) {
+    main { padding: 18px 12px; }
+    .toolbar > label { flex: 1 1 125px; }
+    .toolbar input, .toolbar select { min-width: 0; width: 100%; }
+  }
+</style>
+<link rel="stylesheet" href="/dashboard-theme.css">
+</head>
+<body class="shop-page">
+<main>
+  <header>
+    <div class="page-heading">
+      <a href="/">← TikTok 运营台</a>
+      <h1>店铺经营</h1>
+    </div>
+    <a id="open-settings" hidden href="http://localhost:7788/shop.html?market=US#settings" target="_blank" rel="noopener">店铺重新授权</a>
+  </header>
+
+  <section class="panel" id="filters-panel" aria-label="订单筛选">
+    <form class="toolbar" id="report-form">
+      <label>店铺<select id="market" disabled></select></label>
+      <label>开始日期<input id="start" type="date" required></label>
+      <label>结束日期<input id="end" type="date" required></label>
+      <button id="read" class="primary" type="submit" disabled>读取数据</button>
+    </form>
+    <p class="muted" id="market-context">按订单创建日汇总</p>
+    <p class="message" id="status" role="status">正在检查店铺连接…</p>
+  </section>
+
+  <section class="panel" id="settings" hidden>
+    <h2>店铺重新授权</h2>
+    <label class="setup-market" for="auth-market">授权店铺</label>
+    <div class="setup-actions">
+      <select id="auth-market" disabled></select>
+      <div class="setup-badges" aria-live="polite">
+        <span class="badge" id="auth-orders">正在检查订单权限</span>
+        <span class="badge" id="auth-analytics">正在检查店铺分析权限</span>
+      </div>
+    </div>
+    <p id="auth-shop-hint" class="muted" hidden></p>
+    <form class="setup setup-link" id="setup" method="post">
+      <label id="app-key">应用密钥<input name="key" required maxlength="100" autocomplete="off"></label>
+      <label id="app-secret">应用密码<input name="secret" type="password" required maxlength="200" autocomplete="new-password"></label>
+      <label>授权链接<input id="auth-link" name="link" type="url" required maxlength="1200" autocomplete="off" spellcheck="false" placeholder="粘贴 Partner Center 复制的授权链接" aria-describedby="auth-help"></label>
+      <p class="muted" id="auth-help">已有授权链接时可直接点「前往 TikTok Shop 授权」。完成商家确认后，页面会跳回 7788。</p>
+      <div class="setup-actions">
+        <button type="submit" id="save-auth" disabled>保存授权链接</button>
+        <button class="primary" id="authorize" type="button" disabled>前往 TikTok Shop 授权</button>
+        <button id="discover" type="button" disabled>检查已授权店铺</button>
+      </div>
+    </form>
+    <p class="message" id="auth-status" role="status"></p>
+  </section>
+
+  <div class="metrics" id="metrics" hidden></div>
+  <section class="panel" id="traffic-panel" hidden>
+    <h2>站点曝光、点击与转化</h2>
+    <p class="muted">点击站点名称查看商品和 SKU 的每日销售曲线。</p>
+    <div class="table-scroll">
+      <table class="traffic-table">
+        <thead><tr><th scope="col">市场</th><th scope="col">店铺</th><th scope="col" class="number">商品曝光</th><th scope="col" class="number">商品点击</th><th scope="col" class="number">点击率</th><th scope="col" class="number">付款转化率</th><th scope="col">数据状态</th></tr></thead>
+        <tbody id="traffic-rows"></tbody>
+      </table>
+    </div>
+    <p class="muted">来源为 TikTok Shop Analytics。点击率为商品点击 ÷ 商品曝光。付款转化率采用平台商品详情页访客付款口径，只查已结束的当地日期。</p>
+  </section>
+  <section class="panel" id="market-overview" hidden>
+    <h2>各店铺表现</h2>
+    <p class="muted">点击市场名称查看每日订单、商品和 SKU 销售曲线。</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th scope="col">市场</th><th scope="col">店铺</th><th scope="col">数据状态</th><th scope="col">订单</th><th scope="col">付款订单</th><th scope="col">取消订单</th><th scope="col">付款金额</th></tr></thead>
+        <tbody id="market-rows"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel" id="sales-panel" hidden>
+    <nav class="drill-path" id="shop-drill-path" aria-label="店铺下钻路径">
+      <button class="link" type="button" data-sales-step="markets">全部站点</button>
+      <span aria-hidden="true">›</span>
+      <button class="link" type="button" data-sales-step="products" id="sales-market-step"></button>
+      <span aria-hidden="true" id="sales-product-separator" hidden>›</span>
+      <button class="link" type="button" data-sales-step="skus" id="sales-product-step" hidden></button>
+      <span aria-hidden="true" id="sales-sku-separator" hidden>›</span>
+      <span id="sales-sku-step" aria-current="step" hidden></span>
+    </nav>
+    <h2 id="sales-title" tabindex="-1">商品销售</h2>
+    <p class="muted" id="sales-status" role="status"></p>
+    <div id="sales-controls" hidden>
+      <div class="toolbar product-pickers">
+        <label>店铺<select id="sales-shop"></select></label>
+        <label id="product-search-label">搜索商品<input id="product-search" type="search" placeholder="商品名或商品 ID"></label>
+        <label id="sales-sort-label">排序<select id="sales-sort"><option value="units">销量从高到低</option><option value="name">名称 A–Z</option></select></label>
+        <label id="sales-metric-label" hidden>曲线指标<select id="sales-metric"></select></label>
+      </div>
+      <div class="chart-grid" id="sales-charts" hidden>
+        <figure class="chart-card">
+          <figcaption id="product-caption"></figcaption>
+          <div class="chart-facts" id="product-facts"></div>
+          <div class="trend-plot"><canvas id="product-chart" tabindex="0" aria-labelledby="product-caption"></canvas></div>
+          <details><summary>查看商品每日数据</summary><div class="table-scroll" id="product-days"></div></details>
+        </figure>
+        <figure class="chart-card" id="sku-figure" hidden>
+          <figcaption id="sku-caption"></figcaption>
+          <div class="chart-facts" id="sku-facts"></div>
+          <div class="trend-plot"><canvas id="sku-chart" tabindex="0" aria-labelledby="sku-caption"></canvas></div>
+          <details><summary>查看 SKU 每日数据</summary><div class="table-scroll" id="sku-days"></div></details></figure>
+      </div>
+      <div class="table-scroll" id="sales-list">
+        <table class="drill-table">
+          <thead><tr><th scope="col" id="sales-item-heading">商品</th><th scope="col" id="sales-count-heading">SKU 数</th><th scope="col">销量（件）</th><th scope="col">商品成交额</th></tr></thead>
+          <tbody id="sales-rows"></tbody>
+        </table>
+      </div>
+      <p class="muted" id="sales-note"></p>
+    </div>
+  </section>
+  <section class="panel" id="results" hidden>
+    <h2>每日订单</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th scope="col">日期</th><th scope="col">店铺</th><th scope="col">订单</th><th scope="col">付款订单</th><th scope="col">取消订单</th><th scope="col">付款订单金额</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="muted" id="metric-note" hidden>金额按币种分别汇总，包含已付款后取消的订单，未扣除退款。</p>
+</main>
+<script type="module">
+import { plotTrend } from './overview.mjs';
+const byId = id => document.getElementById(id);
+const api = '/api/tiktok-shop/';
+const params = new URLSearchParams(location.search);
+const embedded = params.get('embedded') === '1';
+const local = location.hostname === 'localhost' && !embedded;
+document.documentElement.classList.toggle('embedded', embedded);
+document.body.classList.toggle('embedded', embedded);
+for (const key of ['start','end']) {
+  const day=params.get(key) || '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(day)) byId(key).value=day;
+}
+let connection;
+let activeRead;
+let salesReport;
+let salesSelection;
+let salesFocusMarket = '';
+const salesSelections = new Map();
+const loadedReports = new Map();
+const initialMarket = params.get('market') || 'ALL';
+const selectedMarket = () => connection?.markets.find(market => market.code === byId('market').value);
+const authorizationMarket = () => connection?.markets.find(market => market.code === byId('auth-market').value);
+let authorizing = false;
+const readingAll = () => byId('market').value === 'ALL';
+const canRead = () => readingAll() ? connection?.markets.some(market => market.authorized) : selectedMarket()?.authorized;
+
+function status(message, error = false) {
+  byId('status').textContent = message;
+  byId('status').classList.toggle('error', error);
+}
+
+function authorizationStatus(message, error = false) {
+  byId('auth-status').textContent = message;
+  byId('auth-status').classList.toggle('error',error);
+}
+
+function updateAuthorization() {
+  if (!local) return;
+  const market = authorizationMarket();
+  const needsLinkSave = Boolean(byId('auth-link').value.trim());
+  byId('auth-market').disabled = authorizing || !connection;
+  byId('save-auth').disabled = authorizing || !market;
+  byId('authorize').disabled = authorizing || !market?.configured || needsLinkSave;
+  byId('discover').disabled = authorizing || !connection?.markets.some(item => item.authorized);
+  if (!market) return;
+  const hint = byId('auth-shop-hint');
+  const target = {US:'SUNLU', 'US-HK':'SUNLU US SHOP'}[market.code];
+  hint.hidden = !target;
+  hint.textContent = target ? '请使用「' + market.name + '」的主账号登录，并确认授权页上的目标店铺为 ' + target + '。' : '';
+  const orders = byId('auth-orders');
+  orders.textContent = market.authorized ? '订单权限已授权' : '订单权限待授权';
+  orders.dataset.state = market.authorized ? 'ready' : 'waiting';
+  const analytics = byId('auth-analytics');
+  const ready = market.authorized && market.analyticsAuthorized === true;
+  analytics.textContent = ready ? '店铺分析权限已授权'
+    : market.authorized && market.analyticsAuthorized === null ? '店铺分析权限未确认' : '店铺分析权限待更新';
+  analytics.dataset.state = ready ? 'ready' : 'waiting';
+}
+
+async function request(path, options) {
+  const response = await fetch(api + path, options);
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.message || '请求失败，请稍后重试。');
+  return payload;
+}
+
+function updateMarket() {
+  const market = selectedMarket();
+  const dates = connection.markets.filter(item => item.authorized).map(item => item.today);
+  const today = market?.today || dates.sort()[0] || connection.today;
+  byId('market-context').textContent = market
+    ? market.name + ' · ' + market.timeZone + ' · 按订单创建日汇总'
+    : '按各店当地时间和订单创建日汇总';
+  byId('start').max = byId('end').max = today;
+  if (!byId('start').value || byId('start').value > today) byId('start').value = today.slice(0, 8) + '01';
+  if (!byId('end').value || byId('end').value > today) byId('end').value = today;
+  byId('read').disabled = !canRead();
+  if (!market) {
+    status(dates.length ? dates.length + ' 家店铺已授权。' : '尚无已授权店铺。');
+    return;
+  }
+  status(market.authorized ? '「' + market.name + '」已授权，可以读取订单。'
+    : '「' + market.name + '」尚未授权，可从「店铺重新授权」发起。');
+}
+
+async function loadStatus() {
+  const previous = byId('market').value || initialMarket;
+  connection = await request('status');
+  const options = connection.markets.map(market =>
+    new Option(market.name + (market.authorized ? ' · 已授权' : ' · 待授权'), market.code));
+  byId('market').replaceChildren(new Option('全部店铺', 'ALL'), ...options);
+  byId('market').value = connection.markets.some(market => market.code === previous) ? previous : 'ALL';
+  byId('market').disabled = false;
+  if (local) {
+    const settingsMarket = byId('auth-market');
+    const marketCode = settingsMarket.value || initialMarket;
+    settingsMarket.replaceChildren(...connection.markets.map(market => new Option(market.name,market.code)));
+    settingsMarket.value = connection.markets.some(market => market.code === marketCode) ? marketCode : 'US';
+  }
+  for (const id of ['app-key', 'app-secret']) {
+    byId(id).hidden = connection.configured;
+    byId(id).querySelector('input').disabled = connection.configured;
+  }
+  updateMarket();
+  updateAuthorization();
+}
+
+const number = value => value.toLocaleString('zh-CN');
+const money = (amount, currency) => currency ? currency + ' ' + (amount / 100).toLocaleString('zh-CN', {
+  minimumFractionDigits: 2, maximumFractionDigits: 2,
+}) : '—';
+
+function metric(label, value) {
+  const card = document.createElement('div');
+  card.className = 'metric';
+  const caption = document.createElement('span');
+  caption.className = 'muted';
+  caption.textContent = label;
+  const amount = document.createElement('strong');
+  amount.textContent = value;
+  card.append(caption, amount);
+  return card;
+}
+
+function summarize(rows) {
+  const summary = { orders: 0, paid: 0, canceled: 0, missing: 0, totals: [] };
+  const amounts = new Map();
+  for (const row of rows) {
+    summary.orders += row.orders;
+    summary.paid += row.paidOrders;
+    summary.canceled += row.canceledOrders;
+    summary.missing += row.missingPaidAmounts;
+    if (row.currency && row.paidOrders > row.missingPaidAmounts) {
+      amounts.set(row.currency, (amounts.get(row.currency) || 0) + row.amountCents);
+    }
+  }
+  summary.totals = [...amounts].sort(([a], [b]) => a.localeCompare(b))
+    .map(([currency, amount]) => money(amount, currency));
+  return summary;
+}
+
+function renderMetrics(summary) {
+  byId('metrics').replaceChildren(metric('订单数', number(summary.orders)), metric('付款订单', number(summary.paid)),
+    metric('取消订单', number(summary.canceled)), metric('付款金额', summary.totals.join(' / ') || '—'));
+  byId('metrics').hidden = false;
+  byId('metric-note').hidden = false;
+}
+
+function appendCell(row, text, numeric = false) {
+  const cell = row.insertCell();
+  cell.textContent = text;
+  if (numeric) cell.className = 'number';
+  return cell;
+}
+
+function renderReport(report) {
+  const body = document.createDocumentFragment();
+  for (const row of report.rows) {
+    const item = document.createElement('tr');
+    appendCell(item, row.date);
+    appendCell(item, row.shop);
+    for (const value of [number(row.orders), number(row.paidOrders),
+      number(row.canceledOrders), row.paidOrders > row.missingPaidAmounts ? money(row.amountCents, row.currency) : '—']) {
+      appendCell(item, value, true);
+    }
+    body.append(item);
+  }
+  byId('rows').replaceChildren(body);
+  const summary = summarize(report.rows);
+  renderMetrics(summary);
+  byId('results').hidden = !report.rows.length;
+  const time = new Date(report.updatedAt).toLocaleString('zh-CN');
+  status((report.rows.length ? report.shops.join('、') + ' · ' + time : '所选日期没有订单。') +
+    (report.localDays ? ' · ' + report.localDays + ' 天来自本地' : '') +
+    (summary.missing ? ' · ' + number(summary.missing) + ' 笔付款订单缺少金额或币种。' : ''));
+}
+
+function marketSalesButton(market) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'market-link';
+  button.textContent = market.name;
+  button.setAttribute('aria-label', market.name + '站商品销售');
+  button.disabled = !market.authorized;
+  button.onclick = () => {
+    const field = byId('market');
+    if (field.value === market.code && !byId('sales-panel').hidden) {
+      byId('sales-title').focus();
+      return;
+    }
+    salesFocusMarket = market.code;
+    if (field.value === market.code) {
+      if (!activeRead) byId('report-form').requestSubmit();
+    } else {
+      field.value = market.code;
+      field.dispatchEvent(new Event('change'));
+    }
+  };
+  return button;
+}
+
+function renderMarketOverview(outcomes) {
+  const table = document.createDocumentFragment();
+  for (const { market, report, problem } of outcomes) {
+    const shops = report?.shops?.length ? [...new Set(report.shops)] : ['—'];
+    for (const shop of shops) {
+      const row = document.createElement('tr');
+      appendCell(row, '').append(marketSalesButton(market));
+      appendCell(row, shop);
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.dataset.state = report ? 'ready' : problem ? 'error' : 'waiting';
+      const summary = report ? summarize(report.rows.filter(record => record.shop === shop)) : null;
+      badge.textContent = report ? (summary.orders ? '已读取' : '无订单')
+        : problem ? '读取失败' : market.authorized ? '正在读取' : '待授权';
+      const dataState = appendCell(row, '');
+      dataState.append(badge);
+      if (problem) {
+        const note = document.createElement('small');
+        note.className = 'market-note';
+        note.textContent = problem;
+        dataState.append(note);
+      }
+      const values = summary ? [number(summary.orders), number(summary.paid), number(summary.canceled), summary.totals.join(' / ') || '—'] : ['—', '—', '—', '—'];
+      for (const value of values) appendCell(row, value, true);
+      table.append(row);
+    }
+  }
+  byId('market-rows').replaceChildren(table);
+  byId('market-overview').hidden = false;
+}
+
+function renderOverviewProgress(outcomes) {
+  renderMarketOverview(outcomes);
+  const successful = outcomes.filter(item => item.report);
+  const summary = summarize(successful.flatMap(item => item.report.rows));
+  if (successful.length) renderMetrics(summary);
+  const failed = outcomes.filter(item => item.problem).length;
+  const pending = outcomes.filter(item => !item.market.authorized).length;
+  const loading = outcomes.length - successful.length - failed - pending;
+  status([
+    successful.length + ' 个市场已读取',
+    loading ? loading + ' 个正在读取' : '',
+    failed ? failed + ' 个读取失败' : '',
+    pending ? pending + ' 个待授权' : '',
+    summary.missing ? number(summary.missing) + ' 笔付款订单缺少金额或币种' : '',
+  ].filter(Boolean).join(' · '), failed > 0 && !successful.length && !loading);
+}
+
+function clearReport() {
+  for (const id of ['results', 'metrics', 'market-overview', 'metric-note', 'traffic-panel', 'sales-panel']) byId(id).hidden = true;
+  salesReport = undefined;
+}
+
+async function reportFor(market, start, end, signal) {
+  const detail = Boolean(selectedMarket());
+  const range = new URLSearchParams({ market: market.code, start, end, ...(detail ? { products: '1' } : {}) });
+  const report = await request('summary?' + range, { signal });
+  if (!signal.aborted && detail) loadedReports.set(market.code, { start, end, report });
+  return report;
+}
+
+function renderTraffic(outcomes) {
+  const body = document.createDocumentFragment();
+  const percent = value => value == null ? '—' : (value * 100).toFixed(2) + '%';
+  for (const { market, result, problem } of outcomes) {
+    const rows = result?.rows.length ? result.rows : [null];
+    for (const item of rows) {
+      const row = document.createElement('tr');
+      const state = problem || (item ? (item.impressions == null && item.clicks == null && item.conversion == null ? '平台暂无数据'
+        : item.latestDate && item.latestDate < result.end ? '平台更新至 ' + item.latestDate + '，所选区间未完整覆盖'
+        : '查询截至 ' + result.end)
+        : result?.state === 'missing-scope' ? '待授权 TikTok Shop Analytics'
+        : result?.state === 'no-complete-day' ? '所选区间没有完整自然日'
+        : market.authorized ? '读取中' : '店铺待授权');
+      const ctr = item?.impressions > 0 && item.clicks != null ? item.clicks / item.impressions : null;
+      appendCell(row, '').append(marketSalesButton(market));
+      appendCell(row, item?.shop || '—');
+      for (const value of [item?.impressions == null ? '—' : number(item.impressions),
+        item?.clicks == null ? '—' : number(item.clicks), percent(ctr), percent(item?.conversion)]) appendCell(row, value, true);
+      appendCell(row, state);
+      body.append(row);
+    }
+  }
+  byId('traffic-rows').replaceChildren(body);
+  byId('traffic-panel').hidden = false;
+}
+
+async function queryTraffic(markets, start, end, signal) {
+  const outcomes = markets.map(market => ({ market, result: market.analyticsAuthorized === false && market.authorized
+    ? { state: 'missing-scope', rows: [] } : null }));
+  renderTraffic(outcomes);
+  await Promise.all(outcomes.filter(item => item.market.authorized && !item.result).map(async item => {
+    const range = new URLSearchParams({ market: item.market.code, start, end });
+    try { item.result = await request('traffic?' + range, { signal }); }
+    catch (error) { item.problem = error.message; }
+    if (!signal.aborted) renderTraffic(outcomes);
+  }));
+}
+
+function setupSales(report, start, end) {
+  const catalogs = (report.catalogs || []).filter(shop => shop.products.length);
+  salesReport = { catalogs, start, end };
+  const market = byId('market').value;
+  if (!salesSelections.has(market)) salesSelections.set(market, { search: '', sort: 'units', shop: '', product: '', sku: '', metric: 'units' });
+  salesSelection = salesSelections.get(market);
+  byId('sales-panel').hidden = false;
+  byId('sales-controls').hidden = !catalogs.length;
+  byId('sales-shop').replaceChildren(...catalogs.map(shop => new Option(shop.name, shop.id)));
+  if (catalogs.some(shop => shop.id === salesSelection.shop)) byId('sales-shop').value = salesSelection.shop;
+  byId('sales-shop').closest('label').hidden = catalogs.length < 2;
+  byId('product-search').value = salesSelection.search;
+  byId('sales-sort').value = salesSelection.sort;
+  renderSales();
+  if (salesFocusMarket === market) {
+    salesFocusMarket = '';
+    byId('sales-title').focus();
+  }
+}
+
+const currentSalesShop = () => salesReport?.catalogs.find(item => item.id === byId('sales-shop').value);
+const currentProduct = () => currentSalesShop()?.products.find(item => item.id === salesSelection.product);
+const skuLabel = sku => sku.code || sku.name || sku.id;
+
+function salesTotals(skus) {
+  let units = 0;
+  const amounts = new Map();
+  for (const sku of skus) {
+    for (const day of sku.days) {
+      units += day.units;
+      if (day.currency && day.units > day.missingAmounts) amounts.set(day.currency, (amounts.get(day.currency) || 0) + day.amountCents);
+    }
+  }
+  return { units, amount: [...amounts].map(([currency, total]) => money(total, currency)).join(' / ') || '—' };
+}
+
+function renderSalesList(shop, product) {
+  const filter = salesSelection.search.trim().toLocaleLowerCase();
+  const items = product ? product.skus : (shop?.products || []).filter(item => (item.name + ' ' + item.id).toLocaleLowerCase().includes(filter));
+  const entries = items.map(item => ({ item, label: product ? skuLabel(item) : item.name, ...salesTotals(product ? [item] : item.skus) }));
+  entries.sort((a,b) => (product || salesSelection.sort === 'units' ? b.units - a.units : 0) || a.label.localeCompare(b.label));
+  byId('sales-item-heading').textContent = product ? 'SKU' : '商品';
+  byId('sales-count-heading').hidden = Boolean(product);
+  const rows = document.createDocumentFragment();
+  for (const { item, label, units, amount } of entries) {
+    const row = document.createElement('tr');
+    const cell = appendCell(row, '');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'link';
+    button.dataset[product ? 'sku' : 'product'] = item.id;
+    button.textContent = label;
+    const id = document.createElement('small');
+    id.className = 'drill-id';
+    id.textContent = item.id;
+    cell.append(button, id);
+    if (!product) appendCell(row, number(item.skus.length), true);
+    appendCell(row, number(units), true);
+    appendCell(row, amount, true);
+    rows.append(row);
+  }
+  byId('sales-rows').replaceChildren(rows);
+  byId('sales-list').hidden = !entries.length;
+  byId('sales-note').textContent = entries.length ? '' : '没有匹配的商品。';
+}
+
+function renderSales() {
+  const shop = currentSalesShop();
+  const product = currentProduct();
+  const sku = product?.skus.find(item => item.id === salesSelection.sku);
+  byId('sales-market-step').textContent = selectedMarket()?.name || '当前站点';
+  byId('sales-market-step').toggleAttribute('disabled', !product);
+  if (product) byId('sales-market-step').removeAttribute('aria-current');
+  else byId('sales-market-step').setAttribute('aria-current', 'step');
+  byId('sales-product-separator').hidden = byId('sales-product-step').hidden = !product;
+  byId('sales-product-step').textContent = product?.name || '';
+  byId('sales-product-step').disabled = !sku;
+  if (product && !sku) byId('sales-product-step').setAttribute('aria-current','step');
+  else byId('sales-product-step').removeAttribute('aria-current');
+  byId('sales-sku-separator').hidden = byId('sales-sku-step').hidden = !sku;
+  byId('sales-sku-step').textContent = sku ? skuLabel(sku) : '';
+  byId('sales-title').textContent = sku ? 'SKU 销售趋势' : product ? '商品走势与 SKU 明细' : '商品销售';
+  byId('sales-status').textContent = !shop ? '所选日期没有可汇总的商品订单。' : sku ? '查看当前 SKU 与所属商品的每日走势。' : product
+    ? '点击 SKU 查看每日销售曲线。' : '点击商品查看销售曲线和 SKU。列表包含所选日期内有付款记录的商品，已取消订单和赠品已排除。';
+  byId('product-search-label').hidden = byId('sales-sort-label').hidden = Boolean(product);
+  byId('sales-charts').hidden = byId('sales-metric-label').hidden = !product;
+  byId('sku-figure').hidden = !sku;
+  if (sku) byId('sales-list').hidden = true;
+  else renderSalesList(shop, product);
+  if (!product) return;
+  const currencies = [...new Set(product.skus.flatMap(item => item.days.map(day => day.currency).filter(Boolean)))];
+  byId('sales-metric').replaceChildren(new Option('销量（件）', 'units'), ...currencies.map(currency => new Option('商品成交额（' + currency + '）', currency)));
+  if (currencies.includes(salesSelection.metric)) byId('sales-metric').value = salesSelection.metric;
+  drawSales();
+}
+
+function dailySales(skus, metricKey) {
+  const totals = new Map();
+  for (const sku of skus) {
+    for (const day of sku.days) {
+      if (metricKey !== 'units' && day.currency !== metricKey) continue;
+      const value = metricKey === 'units' ? day.units : day.amountCents;
+      totals.set(day.date, (totals.get(day.date) || 0) + value);
+    }
+  }
+  const days = [];
+  for (let time = Date.parse(salesReport.start); time <= Date.parse(salesReport.end); time += 86_400_000) {
+    const date = new Date(time).toISOString().slice(0, 10);
+    days.push({ date, value: totals.get(date) || 0 });
+  }
+  return days;
+}
+
+function drawCurve(kind, title, days, metricKey, chartOnly) {
+  const format = value => metricKey === 'units' ? number(value) : money(value, metricKey);
+  const caption = byId(kind + '-caption');
+  caption.textContent = title;
+  const canvas = byId(kind + '-chart');
+  const label = metricKey === 'units' ? '销量（件）' : '成交额（' + metricKey + '）';
+  plotTrend(canvas, {
+    dates:days.map(day=>day.date), format, unit:label, integer:metricKey==='units',
+    lines:[{ label, values:days.map(day=>day.value), color:kind==='sku'?'--chart-secondary':'--chart-primary', fill:true }],
+  });
+  if (chartOnly) return;
+  const total = days.reduce((sum,day)=>sum+day.value,0);
+  const peak = days.reduce((highest,day)=>day.value>highest.value?day:highest,days[0]);
+  const facts = [['区间' + (metricKey==='units'?'销量':'成交额'),format(total)],['单日最高',format(peak.value)]];
+  if (peak.value > 0) facts[1].push(peak.date);
+  byId(kind + '-facts').replaceChildren(...facts.map(([label,value,date])=>{
+    const cell = document.createElement('div');
+    const title = document.createElement('span');
+    const amount = document.createElement('strong');
+    title.textContent = label;
+    amount.textContent = value;
+    cell.append(title,amount);
+    if (date) {
+      const time = document.createElement('time');
+      time.dateTime = time.textContent = date;
+      cell.append(time);
+    }
+    return cell;
+  }));
+  const table = document.createElement('table');
+  const heading = table.createTHead().insertRow();
+  for (const [index,label] of ['日期', metricKey === 'units' ? '销量（件）' : '商品成交额'].entries()) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    if (index) cell.className = 'number';
+    cell.textContent = label;
+    heading.append(cell);
+  }
+  const body = table.createTBody();
+  for (const day of days) {
+    const row = body.insertRow();
+    appendCell(row, day.date);
+    appendCell(row, format(day.value), true);
+  }
+  byId(kind + '-days').replaceChildren(table);
+}
+
+function drawSales(chartOnly = false) {
+  const product = currentProduct();
+  if (!product) return;
+  const sku = product.skus.find(item => item.id === salesSelection.sku);
+  const metricKey = byId('sales-metric').value;
+  drawCurve('product', '商品 · ' + product.name, dailySales(product.skus, metricKey), metricKey, chartOnly);
+  if (sku) drawCurve('sku', 'SKU · ' + skuLabel(sku), dailySales([sku], metricKey), metricKey, chartOnly);
+  if (chartOnly) return;
+  const missing = product.skus.flatMap(item => item.days).reduce((sum, day) => sum + day.missingAmounts, 0);
+  byId('sales-note').textContent = '按各店当地订单创建日汇总。商品成交额为订单商品行成交价之和，未扣除售后退款。' +
+    (missing ? ' 当前商品有 ' + number(missing) + ' 件缺少金额或币种。' : '');
+}
+
+byId('sales-shop').addEventListener('change', event => {
+  Object.assign(salesSelection,{shop:event.target.value, product:'', sku:''});
+  renderSales();
+});
+byId('product-search').addEventListener('input', event => {
+  salesSelection.search = event.target.value;
+  renderSalesList(currentSalesShop(), null);
+});
+byId('sales-sort').addEventListener('change', event => {
+  salesSelection.sort = event.target.value;
+  renderSalesList(currentSalesShop(), null);
+});
+byId('sales-rows').addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.product) Object.assign(salesSelection,{product:button.dataset.product, sku:''});
+  else salesSelection.sku = button.dataset.sku;
+  renderSales();
+  byId('sales-title').focus();
+});
+byId('shop-drill-path').addEventListener('click', event => {
+  const step = event.target.closest('button')?.dataset.salesStep;
+  if (!step) return;
+  if (step === 'markets') {
+    Object.assign(salesSelection,{product:'', sku:''});
+    byId('market').value = 'ALL';
+    byId('market').dispatchEvent(new Event('change'));
+    byId('market').focus();
+    return;
+  }
+  if (step === 'products') salesSelection.product = '';
+  salesSelection.sku = '';
+  renderSales();
+  byId('sales-title').focus();
+});
+byId('sales-metric').addEventListener('change', event => {
+  salesSelection.metric = event.target.value;
+  drawSales();
+});
+new ResizeObserver(() => drawSales(true)).observe(byId('sales-charts'));
+
+byId('settings').hidden = !local;
+byId('open-settings').hidden = local;
+byId('market').addEventListener('change', () => {
+  activeRead?.abort();
+  if (salesFocusMarket !== byId('market').value) salesFocusMarket = '';
+  clearReport();
+  updateMarket();
+  const cached = loadedReports.get(byId('market').value);
+  if (canRead() && cached?.start === byId('start').value && cached.end === byId('end').value) {
+    renderReport(cached.report);
+    setupSales(cached.report, cached.start, cached.end);
+    activeRead = new AbortController();
+    void queryTraffic([selectedMarket()], cached.start, cached.end, activeRead.signal);
+  } else if (canRead()) byId('report-form').requestSubmit();
+  else if (readingAll()) renderMarketOverview(connection.markets.map(market => ({ market })));
+});
+byId('open-settings').addEventListener('click', () => {
+  byId('open-settings').search = '?market=' + (selectedMarket()?.code || 'US');
+});
+byId('auth-market').addEventListener('change', () => {
+  byId('auth-link').value = '';
+  authorizationStatus('');
+  updateAuthorization();
+});
+byId('auth-link').addEventListener('input',updateAuthorization);
+byId('setup').addEventListener('submit', async event => {
+  event.preventDefault();
+  const market = authorizationMarket();
+  if (!local || authorizing || !market) return;
+  const form = event.currentTarget;
+  const settings = {...Object.fromEntries(new FormData(form)), market:market.code};
+  authorizing = true;
+  updateAuthorization();
+  authorizationStatus('正在保存「' + market.name + '」的授权链接…');
+  try {
+    const result = await request('configure', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(settings),
+    });
+    form.reset();
+    await loadStatus();
+    authorizationStatus('「' + market.name + '」' + result.message);
+  } catch (error) {
+    authorizationStatus(error.message, true);
+  } finally {
+    authorizing = false;
+    updateAuthorization();
+  }
+});
+
+byId('authorize').addEventListener('click', async () => {
+  const market = authorizationMarket();
+  if (!local || byId('authorize').disabled || !market) return;
+  authorizing = true;
+  updateAuthorization();
+  authorizationStatus('正在打开「' + market.name + '」的商家授权页面…');
+  try {
+    const result = await request('authorize?market=' + market.code, { method: 'POST' });
+    location.assign(result.authorizationUrl);
+  } catch (error) {
+    authorizing = false;
+    updateAuthorization();
+    authorizationStatus(error.message, true);
+  }
+});
+
+byId('discover').addEventListener('click', async () => {
+  if (!local || authorizing) return;
+  authorizing = true;
+  updateAuthorization();
+  try {
+    const market = authorizationMarket();
+    const scope = market && !market.authorized ? '?market=' + market.code : '';
+    const result = await request('discover' + scope, { method: 'POST' });
+    await loadStatus();
+    const names = connection.markets.filter(market => result.markets.includes(market.code)).map(market => market.name);
+    authorizationStatus(names.length ? 'TikTok Shop 已识别：' + names.join('、') + '。' : '未发现可读取的店铺。');
+    if (canRead()) byId('report-form').requestSubmit();
+  } catch (error) {
+    authorizationStatus(error.message, true);
+  } finally {
+    authorizing = false;
+    updateAuthorization();
+  }
+});
+
+byId('report-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!canRead() || byId('market').disabled) return;
+  const market = selectedMarket();
+  const start = byId('start').value;
+  const end = byId('end').value;
+  if (start > end || Date.parse(end) - Date.parse(start) >= 92 * 86_400_000) {
+    status('请选择有效的日期区间，每次最多读取 92 天。', true);
+    return;
+  }
+  activeRead?.abort();
+  const controller = new AbortController();
+  const { signal } = controller;
+  activeRead = controller;
+  clearReport();
+  status('正在读取 TikTok Shop 订单…');
+  const traffic = queryTraffic(market ? [market] : connection.markets, start, end, signal);
+  try {
+    if (market) {
+      const report = await reportFor(market, start, end, signal);
+      if (!signal.aborted) {
+        renderReport(report);
+        setupSales(report, start, end);
+      }
+      return;
+    }
+    const outcomes = connection.markets.map(item => ({ market: item }));
+    renderOverviewProgress(outcomes);
+    await Promise.all(outcomes.filter(item => item.market.authorized).map(async item => {
+      try { item.report = await reportFor(item.market, start, end, signal); }
+      catch (error) { item.problem = error.message; }
+      if (!signal.aborted) renderOverviewProgress(outcomes);
+    }));
+  } catch (error) {
+    if (!signal.aborted) {
+      salesFocusMarket = '';
+      status(error.message, true);
+    }
+  } finally {
+    await traffic;
+    if (activeRead === controller) activeRead = undefined;
+  }
+});
+
+if (embedded && parent !== window) {
+  new ResizeObserver(() => {
+    parent.postMessage({ type: 'sunlu-shop-height', height: document.querySelector('main').offsetHeight }, location.origin);
+  }).observe(document.querySelector('main'));
+}
+loadStatus().then(() => {
+  if (canRead()) byId('report-form').requestSubmit();
+  else if (readingAll()) renderMarketOverview(connection.markets.map(market => ({ market })));
+}).catch(error => status(error.message, true));
+</script>
+</body>
+</html>
