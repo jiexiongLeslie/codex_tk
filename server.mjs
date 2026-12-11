@@ -10,6 +10,34 @@ import { createShopHandler } from './shop-data.mjs';
 const host = '192.168.7.248';
 const port = 7788;
 const origin = `http://${host}:${port}`;
+const autoSyncInterval = 60 * 60 * 1000;
+const autoSync = {state:'scheduled',nextAt:null,lastAttemptAt:null,lastUpdatedAt:null};
+
+async function syncAds() {
+  const result=await refreshSnapshot();
+  autoSync.lastUpdatedAt=result.snapshot.asOf;
+  return result;
+}
+
+async function runScheduledAdSync() {
+  const started=Date.now();
+  autoSync.state='running';
+  autoSync.lastAttemptAt=new Date(started).toISOString();
+  const next=started+autoSyncInterval;
+  autoSync.nextAt=new Date(next).toISOString();
+  try {
+    const result=await syncAds();
+    autoSync.state=result.mode==='live'?'ready':'no-account';
+  } catch (error) {
+    autoSync.state='failed';
+    console.error('Scheduled TikTok Ads sync failed:',error.message);
+  } finally {
+    const wait=Math.max(1000,next-Date.now());
+    autoSync.nextAt=new Date(Date.now()+wait).toISOString();
+    setTimeout(runScheduledAdSync,wait).unref();
+  }
+}
+
 const dashboard = new URL('./dashboard.html', import.meta.url);
 const mark = new URL('./tk-mark.svg', import.meta.url);
 const roadmap = new URL('./roadmap.html', import.meta.url);
@@ -20,8 +48,14 @@ const assets = new Map([
   ['/tk-mark.svg', [mark, 'image/svg+xml']],
   ['/roadmap.html', [roadmap, 'text/html; charset=utf-8']],
   ['/shop.html', [shop, 'text/html; charset=utf-8']],
+  ['/fbt-dashboard.html', [new URL('./fbt-dashboard.html', import.meta.url), 'text/html; charset=utf-8']],
+  ['/vendor/sheetjs-0.20.3.min.js', [new URL('./vendor/sheetjs-0.20.3.min.js', import.meta.url), 'text/javascript; charset=utf-8']],
   ['/dashboard-theme.css', [new URL('./dashboard-theme.css', import.meta.url), 'text/css; charset=utf-8']],
   ['/overview.mjs', [new URL('./overview.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
+  ['/shop-funnel.mjs', [new URL('./shop-funnel.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
+  ['/product-analysis.mjs', [new URL('./product-analysis.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
+  ['/fbt-inventory.mjs', [new URL('./fbt-inventory.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
+  ['/fbt-xlsx.mjs', [new URL('./fbt-xlsx.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
   ['/creative-library.mjs', [new URL('./creative-library.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
 ]);
 const creativeDownloads = new Map();
@@ -132,7 +166,7 @@ async function readJson(request) {
 }
 
 async function handleAds(request, response, path) {
-  const method = ['/api/ads/snapshot','/api/ads/creative-library'].includes(path) ? 'GET' : 'POST';
+  const method = ['/api/ads/snapshot','/api/ads/sync-status','/api/ads/creative-library'].includes(path) ? 'GET' : 'POST';
   if (request.method !== method) {
     response.setHeader('Allow', method);
     sendJson(response, 405, { message: '请求方法不受支持。' });
@@ -143,7 +177,9 @@ async function handleAds(request, response, path) {
     return;
   }
   try {
-    if (path === '/api/ads/snapshot') {
+    if (path === '/api/ads/sync-status') {
+      sendJson(response,200,autoSync);
+    } else if (path === '/api/ads/snapshot') {
       const snapshot = await loadSnapshot();
       const accounts = liveAccountIds(snapshot);
       sendJson(response, 200, { liveConfigured: accounts.length > 0, liveAccountIds: accounts, snapshot });
@@ -152,7 +188,7 @@ async function handleAds(request, response, path) {
       const result = await readCreativeLibrary(Object.fromEntries(query));
       sendJson(response, result.mode === 'invalid' ? 400 : 200, result);
     } else if (path === '/api/ads/refresh') {
-      const result = await refreshSnapshot();
+      const result = await syncAds();
       const accounts = liveAccountIds(result.snapshot);
       sendJson(response, 200, { liveConfigured: accounts.length > 0, liveAccountIds: accounts, ...result });
     } else {
@@ -204,7 +240,7 @@ async function handleRequest(request, response, isLocal = false) {
     await sendCreativeDownload(request,response);
     return;
   }
-  if (['/api/ads/snapshot', '/api/ads/refresh', '/api/ads/creatives', '/api/ads/creative-library', '/api/ads/creative-media', '/api/ads/creative-metadata', '/api/ads/creative-public-download'].includes(path)) {
+  if (['/api/ads/snapshot', '/api/ads/sync-status', '/api/ads/refresh', '/api/ads/creatives', '/api/ads/creative-library', '/api/ads/creative-media', '/api/ads/creative-metadata', '/api/ads/creative-public-download'].includes(path)) {
     await handleAds(request, response, path);
     return;
   }
@@ -223,6 +259,10 @@ async function handleRequest(request, response, isLocal = false) {
   if (path === '/roadmap.html') {
     response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
   }
+  if (path === '/fbt-dashboard.html') {
+    response.setHeader('Referrer-Policy', 'no-referrer');
+    response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
+  }
   if (path === '/shop.html') {
     response.setHeader('Referrer-Policy', 'no-referrer');
     const embedded = new URL(origin + request.url).searchParams.get('embedded') === '1';
@@ -232,7 +272,17 @@ async function handleRequest(request, response, isLocal = false) {
 
   try {
     const [file, type] = asset;
-    const page = await readFile(file);
+    let page = await readFile(file);
+    if (path === '/fbt-dashboard.html') {
+      try {
+        const raw = await readFile(new URL('./fbt-inventory.local.json', import.meta.url), 'utf8');
+        const cache = JSON.stringify(JSON.parse(raw)).replace(/</g, '\\u003c');
+        const marker = 'window.__SUNLU_EMBEDDED_CACHE__={};';
+        page = Buffer.from(page.toString('utf8').replace(marker, () => 'window.__SUNLU_EMBEDDED_CACHE__='+cache+';'));
+      } catch (error) {
+        if (error.code !== 'ENOENT') console.error('Could not read the local FBT inventory baseline:', error.name);
+      }
+    }
     response.writeHead(200, {
       'Content-Type': type,
       'Content-Length': page.length,
@@ -254,6 +304,7 @@ server.on('error', (error) => {
 
 server.listen(port, host, () => {
   console.log(`SUNLU TikTok dashboard listening at http://${host}:${port}/`);
+  void runScheduledAdSync();
 });
 
 for (const loopback of ['127.0.0.1', '::1']) {

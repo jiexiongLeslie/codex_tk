@@ -64,23 +64,29 @@ try {
     Pop-Location
 }
 
+$dashboardTaskName = 'Codex-TikTok-Dashboard'
+$dashboardTask = Get-ScheduledTask -TaskName $dashboardTaskName -TaskPath '\' -ErrorAction SilentlyContinue
 $listener = Get-NetTCPConnection -LocalAddress $dashboardHost -LocalPort $dashboardPort -State Listen -ErrorAction SilentlyContinue
 if ($listener) {
     $service = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
     if ($service.Name -ne 'node.exe' -or $service.CommandLine -notmatch '(?:^|[\s"\\])server\.mjs(?:[\s"]|$)') {
         throw 'The listener is not the expected dashboard service.'
     }
-    Stop-Process -Id $listener.OwningProcess
+}
+if ($dashboardTask.State -eq 'Running') {
+    Stop-ScheduledTask -InputObject $dashboardTask
+}
+if ($listener) {
+    Stop-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
     Wait-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue -Timeout 10
 }
-$launch = @{
-    FilePath = $node
-    ArgumentList = 'server.mjs'
-    WorkingDirectory = $PSScriptRoot
-    WindowStyle = 'Hidden'
-    PassThru = $true
+if ($dashboardTask -and $dashboardTask.State -ne 'Disabled') {
+    Start-ScheduledTask -InputObject $dashboardTask
+    $launchDescription = 'Task Scheduler task ' + $dashboardTaskName
+} else {
+    $dashboardService = Start-Process -FilePath $node -ArgumentList 'server.mjs' -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -PassThru
+    $launchDescription = 'PID ' + $dashboardService.Id
 }
-$dashboardService = Start-Process @launch
 for ($attempt = 0; $attempt -lt 15; $attempt++) {
     try {
         $status = Invoke-RestMethod -Uri "$dashboardOrigin/api/ads/snapshot" -TimeoutSec 2
@@ -91,4 +97,4 @@ for ($attempt = 0; $attempt -lt 15; $attempt++) {
     } catch {}
     Start-Sleep -Milliseconds 350
 }
-throw "The dashboard did not report an online connection. New process ID: $($dashboardService.Id)."
+throw "The dashboard did not report an online connection ($launchDescription)."

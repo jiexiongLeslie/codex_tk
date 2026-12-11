@@ -295,26 +295,81 @@ main:has(#roadmap:not([hidden])) { padding-bottom: 12px; }
 <body>
 <div class="layout">
 <header class="rail">
-  <div class="brand"><img class="mark" src="./tk-mark.svg" alt=""><div><strong>SUNLU</strong><small>TikTok 运营台</small></div></div>
-  <nav class="nav" aria-label="看板导航">
-    <button data-view="home" aria-current="page">经营总览</button>
-    <button data-view="overview">广告投放</button>
-    <button data-view="creative-library">素材分析</button>
-    <button data-view="shop">店铺经营</button>
-    <button data-view="analysis">运营分析</button>
-    <button data-view="roadmap">经营规划</button>
+  <button type="button" class="brand brand-btn" data-view="home" title="返回经营总览">
+    <img class="mark" src="./tk-mark.svg" alt="">
+    <span><strong>SUNLU</strong><small>TikTok 运营台</small></span>
+  </button>
+  <nav class="nav" id="main-nav" aria-label="看板导航">
+    <button type="button" class="nav-item" data-view="home" data-priority="primary" aria-current="page" title="经营总览 (Alt+1)">
+      <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.8"/><rect x="13" y="3" width="8" height="5" rx="1.8"/><rect x="13" y="10" width="8" height="11" rx="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.8"/></svg>
+      <span class="nav-label">经营总览</span>
+    </button>
+    <button type="button" class="nav-item" data-view="shop" data-priority="primary" title="店铺经营 (Alt+2)">
+      <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 4.8 4h14.4L21 9.5"/><path d="M3 9.5a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 3 2.4V20H3v-8.1"/></svg>
+      <span class="nav-label">店铺经营</span>
+    </button>
+    <button type="button" class="nav-item" data-view="product-analysis" data-priority="primary" aria-label="商品数据分析" title="商品数据分析 (Alt+3)">
+      <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.5 7.5 12 12l8.5-4.5L12 3Z"/><path d="M3.5 12.5 12 17l8.5-4.5"/><path d="M3.5 17 12 21.5 20.5 17"/></svg>
+      <span class="nav-label">商品分析</span>
+    </button>
+    <button type="button" class="nav-item" data-view="overview" data-priority="primary" title="广告投放 (Alt+4)">
+      <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16"/><path d="M6 15l4-5 4 3 4-6"/><circle cx="18" cy="7" r="1.4" fill="currentColor" stroke="none"/></svg>
+      <span class="nav-label">广告投放</span>
+    </button>
+    <button type="button" class="nav-item" data-view="creative-library" data-priority="primary" data-desc="GMV Max 创意素材排行与预览" data-key="Alt+5" title="素材分析 (Alt+5)">
+      <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9.5 5 2.5-5 2.5v-5Z" fill="currentColor" stroke="none"/></svg>
+      <span class="nav-label">素材分析</span>
+    </button>
+    <button type="button" class="nav-item" data-view="analysis" data-priority="secondary" data-desc="同环比异动与异常提醒" data-key="Alt+6" title="运营分析 (Alt+6)">
+      <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>
+      <span class="nav-label">运营分析</span>
+    </button>
+    <button type="button" class="nav-item" data-view="fbt" data-priority="secondary" data-desc="美国仓 FBT 库龄与补货测算" data-key="Alt+7" title="FBT 库龄 (Alt+7)">
+      <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5v11H3v-11Z"/><path d="M8 19.5v-6h8v6"/><path d="M8 16.5h8"/></svg>
+      <span class="nav-label">FBT 库龄</span>
+    </button>
+    <button type="button" class="nav-item" data-view="roadmap" data-priority="secondary" data-desc="2027 四品牌年度经营时间轴" data-key="Alt+8" title="经营规划 (Alt+8)">
+      <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2.5V6M16 2.5V6M3 9.5h18"/><path d="M7 13.5h5M11 17h6"/></svg>
+      <span class="nav-label">经营规划</span>
+    </button>
+    <div class="nav-more" id="nav-more" hidden>
+      <button type="button" class="nav-more-btn" id="nav-more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-more-menu">
+        <span id="nav-more-label">更多</span><span class="nav-more-caret" aria-hidden="true">▾</span>
+      </button>
+      <div class="nav-more-menu" id="nav-more-menu" role="menu" hidden></div>
+    </div>
   </nav>
+  <div class="rail-actions" id="page-actions">
+    <div class="nav-status-wrap" id="nav-status-wrap">
+      <button type="button" class="nav-status-btn" id="snapshot-btn" aria-expanded="false" aria-controls="nav-status-popover" title="查看广告同步和保存状态">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="sync-countdown-label">下次同步</span>
+        <span id="ads-sync-countdown" role="timer" aria-live="off">--:--</span>
+      </button>
+      <div class="nav-status-popover" id="nav-status-popover" hidden>
+        <div class="nav-status-row"><small>广告快照状态</small><span id="snapshot-tag"></span></div>
+        <div class="nav-status-row"><small>广告自动同步</small><span id="ads-auto-sync">每小时一次</span></div>
+        <div class="nav-status-row"><small>工作区保存</small><span id="save-time"></span></div>
+      </div>
+    </div>
+    <button class="rail-btn" id="refresh" type="button" title="同步最新数据">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0 2 5.3"/><path d="M20 4v7h-7"/></svg>
+      <span class="btn-text">同步</span>
+    </button>
+    <button class="rail-btn rail-btn-primary" id="save" type="button" title="保存当前筛选与视图配置">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5V4Z"/><path d="M9 4v5h6V4"/><path d="M8 20v-6h8v6"/></svg>
+      <span class="btn-text">保存</span>
+    </button>
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="展开导航菜单">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <span>菜单</span>
+    </button>
+    <div id="action-status" class="action-toast" role="status" aria-live="polite"></div>
+  </div>
 </header>
 <main>
 <header class="top">
   <div><h1 id="title">经营总览</h1><p class="subtitle" id="subtitle">查看店铺销售与广告投放表现</p></div>
-  <div class="page-actions" id="page-actions">
-    <span class="tag" id="snapshot-tag"></span>
-    <button class="btn" id="refresh" type="button">同步数据</button>
-    <button class="btn" id="save" type="button">保存</button>
-    <span id="save-time" class="action-status"></span>
-    <span id="action-status" class="action-status" role="status"></span>
-  </div>
 </header>
 <div class="filter-card" id="filter-card">
   <div class="filters" id="filters">
@@ -337,8 +392,30 @@ main:has(#roadmap:not([hidden])) { padding-bottom: 12px; }
   <button type="button" data-view="campaigns" aria-pressed="false">GMV Max 明细</button>
 </div>
 <section id="home">
-  <div class="overview-grid">
-    <section class="panel overview-chart">
+  <div class="home-kpi-grid" aria-label="核心经营指标">
+    <article class="home-kpi-card">
+      <div class="home-kpi-head"><span class="label">店铺付款订单</span><span class="home-kpi-unit">单</span></div>
+      <strong id="home-paid">—</strong>
+      <small id="home-order-caption">正在加载</small>
+    </article>
+    <article class="home-kpi-card">
+      <div class="home-kpi-head"><span class="label">店铺付款金额</span><span class="home-kpi-unit">原币种</span></div>
+      <strong id="home-amount">—</strong>
+      <small id="home-amount-caption">按原币种展示</small>
+    </article>
+    <article class="home-kpi-card">
+      <div class="home-kpi-head"><span class="label">GMV Max 花费</span><span class="home-kpi-unit">USD</span></div>
+      <strong id="home-gmv">—</strong>
+      <small>全部已载入广告账户</small>
+    </article>
+    <article class="home-kpi-card">
+      <div class="home-kpi-head"><span class="label">常规广告花费</span><span class="home-kpi-unit">USD</span></div>
+      <strong id="home-standard">—</strong>
+      <small>全部已载入广告账户</small>
+    </article>
+  </div>
+  <div class="home-main-grid">
+    <section class="panel home-trend-panel">
       <div class="panel-head"><h2>每日趋势</h2><div class="toggle" id="home-trend-controls" aria-label="趋势指标">
         <button type="button" data-home-metric="orders" aria-pressed="true">付款订单</button>
         <button type="button" data-home-metric="gmv" aria-pressed="false">GMV Max 花费</button>
@@ -348,14 +425,18 @@ main:has(#roadmap:not([hidden])) { padding-bottom: 12px; }
       <p id="home-trend-note" class="home-caption"></p>
       <details class="home-caption"><summary>查看趋势数据</summary><div id="home-trend-data" class="scroll"></div></details>
     </section>
-    <section class="panel overview-metrics" aria-labelledby="overview-metrics-title">
-      <h2 id="overview-metrics-title">所选区间汇总</h2>
-      <div class="home-kpis">
-        <div class="home-kpi"><span class="label">店铺付款订单</span><strong id="home-paid">—</strong><small id="home-order-caption">正在加载</small></div>
-        <div class="home-kpi"><span class="label">店铺付款金额</span><strong id="home-amount">—</strong><small id="home-amount-caption">按原币种展示</small></div>
-        <div class="home-kpi"><span class="label">GMV Max 花费</span><strong id="home-gmv">—</strong><small>全部广告账户，USD</small></div>
-        <div class="home-kpi"><span class="label">常规广告花费</span><strong id="home-standard">—</strong><small>全部广告账户，USD</small></div>
+    <section class="panel home-coverage-panel" aria-labelledby="overview-status-title">
+      <div class="panel-head"><h2 id="overview-status-title">数据覆盖</h2></div>
+      <div class="coverage-list">
+        <div class="coverage-item"><b id="home-shop-health">正在检查店铺</b><span id="home-shop-note"></span></div>
+        <div class="coverage-item"><b id="home-change">付款订单日变化</b><span id="home-change-note"></span></div>
+        <div class="coverage-item"><b id="home-analytics">正在检查流量权限</b><span>商品曝光、点击与付款转化</span></div>
+        <div class="coverage-item"><b id="home-ad-health">正在读取广告快照</b><span id="home-ad-note"></span></div>
       </div>
+      <details class="coverage-gaps" id="home-coverage-gaps" hidden>
+        <summary id="home-coverage-gaps-summary">存在覆盖缺口，展开查看详情</summary>
+        <ul id="home-coverage-gaps-list"></ul>
+      </details>
       <button type="button" class="btn" id="home-ad-open">查看广告投放</button>
     </section>
   </div>
@@ -367,16 +448,7 @@ main:has(#roadmap:not([hidden])) { padding-bottom: 12px; }
         <tbody id="home-markets"><tr><td colspan="7">正在读取店铺状态…</td></tr></tbody>
       </table>
     </div>
-    <p class="home-caption">按当地订单创建日汇总。付款金额包含付款后取消的订单，未扣退款。</p>
-  </section>
-  <section class="overview-status" aria-labelledby="overview-status-title">
-    <h2 id="overview-status-title">数据状态</h2>
-    <div class="home-status">
-      <div><b id="home-shop-health">正在检查店铺</b><span id="home-shop-note"></span></div>
-      <div><b id="home-change">付款订单日变化</b><span id="home-change-note"></span></div>
-      <div><b id="home-analytics">正在检查流量权限</b><span>商品曝光、点击与付款转化</span></div>
-      <div><b id="home-ad-health">正在读取广告快照</b><span id="home-ad-note"></span></div>
-    </div>
+    <p class="home-caption">按各店当地订单创建日汇总。美国大店与美国美学店独立统计；付款金额包含付款后取消的订单，未扣退款。</p>
   </section>
 </section>
 <section id="analysis" hidden>
@@ -511,10 +583,129 @@ main:has(#roadmap:not([hidden])) { padding-bottom: 12px; }
     </div>
   </dialog>
 </section>
-<section id="shop" hidden aria-label="店铺经营">
+<section id="shop" hidden aria-label="店铺经营" class="embed-shell">
+  <div id="shop-loading" class="embed-status" role="status" hidden>正在加载店铺经营视图…</div>
   <iframe id="shop-frame" class="shop-frame" title="TikTok Shop 店铺经营" data-src="./shop.html?embedded=1"></iframe>
 </section>
-<section id="roadmap" hidden aria-label="年度经营规划">
+<section id="product-analysis" class="product-report" hidden aria-labelledby="title">
+  <div class="panel product-scope-card">
+    <div class="product-report-controls">
+      <label>店铺<select id="product-report-market" disabled></select></label>
+      <label>开始日期<input id="product-report-start" type="date"></label>
+      <label>结束日期<input id="product-report-end" type="date"></label>
+      <label>报表口径<select id="product-report-mode">
+        <option value="auto">自动选择</option>
+        <option value="analytics">商品归因</option>
+        <option value="history">历史成交</option>
+      </select></label>
+      <button class="btn primary" type="button" id="product-report-read" disabled>查询</button>
+    </div>
+    <div class="product-scope-summary">
+      <div>
+        <p id="product-report-period" hidden></p>
+        <p id="product-report-status" role="status"></p>
+      </div>
+      <div class="product-scope-actions">
+        <button class="btn" type="button" id="product-report-retry" hidden>重试查询</button>
+        <a class="btn" id="product-report-auth" href="./shop.html#settings" target="_blank" rel="noopener" hidden>前往店铺授权</a>
+      </div>
+    </div>
+  </div>
+  <section id="product-report-store-trend" class="panel product-trend-panel" aria-label="店铺销售趋势" hidden></section>
+  <section class="panel product-units-panel" aria-labelledby="product-units-title">
+    <div class="panel-head">
+      <h2 id="product-units-title">成交件数汇总</h2>
+      <div class="product-report-controls" aria-label="成交件数统计周期">
+        <label>开始日期<input id="product-units-start" type="date" disabled></label>
+        <label>结束日期<input id="product-units-end" type="date" disabled></label>
+        <button class="btn primary" id="product-units-read" type="button" disabled>查询件数</button>
+      </div>
+    </div>
+    <p id="product-units-status" class="caption" role="status"></p>
+    <div id="product-units-totals" class="product-detail-grid" hidden></div>
+    <div id="product-units-table" class="scroll" tabindex="0" aria-label="各店铺每日成交件数" hidden>
+      <table class="table">
+        <thead><tr>
+          <th scope="col">店铺</th><th scope="col">成交件数</th><th scope="col">FDM 耗材</th><th scope="col">机器 / 设备</th><th scope="col">其他</th><th scope="col">待分类</th><th scope="col">覆盖状态</th>
+        </tr></thead>
+        <tbody id="product-units-body"></tbody>
+      </table>
+    </div>
+    <details id="product-units-review" hidden><summary>查看机器设备与待分类商品</summary><ul id="product-units-items"></ul></details>
+    <p class="caption">日期按各店当地时间。成交件数取平台店铺日报，分类按商品链接标题和平台成交件数汇总。机器设备包括打印机与烘干设备。组合装按平台件数统计。</p>
+  </section>
+  <div class="panel product-table-panel">
+    <div class="product-table-toolbar">
+      <div class="product-search-wrap">
+        <input type="search" id="product-report-search" placeholder="搜索商品名称或完整商品 ID" aria-label="搜索商品名称或完整商品 ID">
+        <button class="btn" type="button" id="product-report-clear" hidden>清空</button>
+      </div>
+      <div class="product-toolbar-actions">
+        <div class="col-picker">
+          <button class="btn" type="button" id="product-col-toggle" aria-expanded="false" aria-controls="product-col-panel">列显示</button>
+          <div class="col-picker-panel" id="product-col-panel" hidden>
+            <div class="col-picker-head"><span>显示指标列</span><button type="button" class="copy-id-btn" id="product-col-close">关闭</button></div>
+            <div class="col-picker-presets">
+              <button type="button" class="btn" id="product-col-all">全部 9 项</button>
+              <button type="button" class="btn" id="product-col-compact">精简核心</button>
+            </div>
+            <div class="col-picker-list" id="product-col-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="product-report-table" class="table-scroll" tabindex="0" aria-label="商品数据明细" hidden>
+      <table class="table">
+        <thead>
+          <tr id="product-report-groups" class="group-row"></tr>
+          <tr id="product-report-head" class="metric-row"></tr>
+        </thead>
+        <tbody id="product-report-body"></tbody>
+      </table>
+    </div>
+    <div class="foot" id="product-report-foot" hidden>
+      <span id="product-report-count"></span>
+      <div class="pager">
+        <button class="btn" type="button" id="product-report-prev" disabled>上一页</button>
+        <span id="product-report-page">1 / 1</span>
+        <button class="btn" type="button" id="product-report-next" disabled>下一页</button>
+      </div>
+    </div>
+    <p class="product-report-note" id="product-report-note">点击商品名称查看链接趋势。金额按原币种展示。达人归因 GMV 与联盟视频归因 GMV 存在包含关系，请勿简单相加。排序时缺失值始终置尾。</p>
+  </div>
+  <dialog class="product-detail-dialog" id="product-detail-dialog" aria-labelledby="product-detail-title">
+    <div class="panel-head">
+      <div><h2 id="product-detail-title">商品详情</h2><p id="product-detail-meta" class="caption"></p></div>
+      <div class="product-scope-actions">
+        <button class="btn" type="button" id="product-detail-copy">复制商品 ID</button>
+        <form method="dialog"><button class="btn" type="submit">关闭</button></form>
+      </div>
+    </div>
+    <div class="product-detail-grid" id="product-detail-stats"></div>
+    <section id="product-detail-trend" class="product-trend-panel" aria-label="商品链接趋势" hidden></section>
+  </dialog>
+  <template id="product-trend-template">
+    <div class="panel-head">
+      <h2></h2>
+      <div class="product-trend-status">
+        <label class="product-trend-metric">指标 <select class="product-trend-indicator"></select></label>
+        <label class="product-trend-metric" hidden>币种 <select class="product-trend-currency"></select></label>
+      </div>
+    </div>
+    <div class="product-trend-status"><p class="caption" role="status"></p><button class="btn" type="button" hidden>重试</button></div>
+    <div class="trend-plot" hidden><canvas tabindex="0"></canvas></div>
+    <details hidden>
+      <summary>查看每日数值</summary>
+      <div class="scroll" tabindex="0" aria-label="每日趋势数据"><table class="table"></table></div>
+    </details>
+  </template>
+</section>
+<section id="fbt" hidden aria-labelledby="title" class="embed-shell">
+  <div id="fbt-loading" class="embed-status" role="status" hidden>正在加载 FBT 库龄看板…</div>
+  <iframe id="fbt-frame" class="fbt-frame roadmap-frame" title="SUNLU FBT 库存库龄看板" data-src="./fbt-dashboard.html?embedded=1" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>
+</section>
+<section id="roadmap" hidden aria-label="年度经营规划" class="embed-shell">
+  <div id="roadmap-loading" class="embed-status" role="status" hidden>正在加载 2027 年度经营规划…</div>
   <iframe id="roadmap-frame" class="roadmap-frame" title="SUNLU TikTok 2027 四品牌年度经营规划" data-src="./roadmap.html" allowfullscreen sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe>
 </section>
 </main></div>
@@ -522,6 +713,7 @@ main:has(#roadmap:not([hidden])) { padding-bottom: 12px; }
 'use strict';
 import { createAnalysis, createOverview, plotTrend } from './overview.mjs';
 import { createCreativeLibrary } from './creative-library.mjs';
+import { createProductAnalysis } from './product-analysis.mjs';
 const $ = id => document.getElementById(id);
 async function adsApi(path, input) {
   const options = input === undefined ? {} : {
@@ -531,6 +723,7 @@ async function adsApi(path, input) {
   if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('广告数据服务暂时无法访问。');
   const result = await response.json();
   if (!response.ok) throw new Error(result.message || '数据请求失败。');
+  if (path==='sync-status') return {...result,serverDate:response.headers.get('date')};
   return result;
 }
 const initial = await adsApi('snapshot').catch(error=>{
@@ -565,12 +758,15 @@ const titles = {
   campaigns:['广告投放','按广告系列、商品和创意素材查看 GMV Max 表现'],
   'creative-library':['素材分析','横向比较 GMV Max 素材的归因订单、投入和回报'],
   shop:['店铺经营','查看订单、流量和商品表现'],
+  'product-analysis':['商品数据分析','查看店铺商品成交及分渠道归因 GMV'],
+  fbt:['FBT 库龄','美国美学店 · 美国官方仓'],
   roadmap:['2027 四品牌年度经营规划','查看全年时间轴、月度目标和项目进度']
 };
 const state = {view:'home',family:'gmv',start:monthStart,end:latestDay,account:'',metric:'spend',page:0,sort:'spend',desc:true,detail:'campaigns',campaign:'',product:''};
+const productAnalysis=createProductAnalysis({plotTrend});
 let shopMarket = '';
 const businessOverview = createOverview({
-  openShop(market) { shopMarket=market; go('shop'); },
+  openShop(market) { homeReturnScroll = window.scrollY; shopMarket=market; go('shop'); },
   openAds() { go('overview'); },
 });
 const operationsAnalysis = createAnalysis({
@@ -665,6 +861,26 @@ function detailSegments() {
       return (left-right)*(state.desc ? -1 : 1);
     });
 }
+const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const activeCounters = new WeakMap();
+function animateValue(el, target, style) {
+  if (prefersReducedMotion() || target == null || !Number.isFinite(target) || target === 0) {
+    el.textContent = format(target, style);
+    return;
+  }
+  const prev = activeCounters.get(el);
+  if (prev) cancelAnimationFrame(prev);
+  const startVal = target * 0.68, started = performance.now(), duration = 380;
+  const tick = now => {
+    const t = Math.min(1, (now - started) / duration);
+    const eased = 1 - (1 - t) ** 3;
+    const currentVal = t < 1 ? startVal + (target - startVal) * eased : target;
+    el.textContent = format(style === 'int' ? Math.round(currentVal) : currentVal, style);
+    if (t < 1) activeCounters.set(el, requestAnimationFrame(tick));
+    else activeCounters.delete(el);
+  };
+  activeCounters.set(el, requestAnimationFrame(tick));
+}
 function renderCards(rows) {
   const current = collect(rows);
   const length = rangeLength();
@@ -673,14 +889,19 @@ function renderCards(rows) {
   const prior = collect(baseline);
   const comparable = previousStart >= days[0] && state.end < latestDay &&
     baseline.length > 0 && periodCoverageMatches(rows,baseline);
-  $('cards').innerHTML = metrics[state.family].map(([key,label,kind]) => {
+  const specs = metrics[state.family];
+  $('cards').innerHTML = specs.map(([key,label,kind],index) => {
     const val = current[key], previous = prior[key];
     const change = comparable && val != null && previous > 0 ? (val-previous)/previous : null;
     const delta = change == null ? '' : (change > 0 ? '+' : '')+(100*change).toFixed(1)+'%';
     const direction = key === 'spend' || change == null || change === 0 ? '' : change > 0 ? 'up' : 'down';
     const caption = delta ? '<span class="'+direction+'">'+delta+'</span> · 较前 '+length+' 日' : val == null ? '暂无可用数据' : state.start===latestDay ? '盘中快照' : '';
-    return '<article class="card"><div class="card-top"><span class="metric-icon" aria-hidden="true">'+metricIcons[key]+'</span><div class="label">'+label+'</div></div><div class="value">'+format(val,kind)+'</div><div class="cap">'+caption+'</div></article>';
+    return '<article class="card" style="--i:'+index+'"><div class="card-top"><span class="metric-icon" aria-hidden="true">'+metricIcons[key]+'</span><div class="label">'+label+'</div></div><div class="value">'+format(val,kind)+'</div><div class="cap">'+caption+'</div></article>';
   }).join('');
+  $('cards').querySelectorAll('.card .value').forEach((node, index) => {
+    const [key,,kind] = specs[index];
+    animateValue(node, current[key], kind);
+  });
 }
 function periodCoverageMatches(current,previous) {
   const counts = rows => JSON.stringify([...group(rows,r=>r.account)].map(([id,items])=>[id,items.length]).sort());
@@ -690,9 +911,12 @@ function updateAdTicks() {
   const ticks = $('chart').querySelector('.ticks');
   if (!ticks || !ticks.clientWidth) return;
   const labels = Array.from(ticks.children);
+  if (!labels.length) return;
   const fontSize = parseFloat(getComputedStyle(labels[0]).fontSize) || 13;
-  const count = Math.min(labels.length,Math.max(2,Math.floor(ticks.clientWidth/(fontSize*4))));
-  const visible = new Set(Array.from({length:count},(_,index)=>Math.round(index*(labels.length-1)/Math.max(1,count-1))));
+  const colWidth = ticks.clientWidth / labels.length;
+  const minGap = Math.max(1, Math.ceil((fontSize * 4.5) / Math.max(1, colWidth)));
+  const visible = new Set([0, labels.length - 1]);
+  for (let i = minGap; i < labels.length - minGap; i += minGap) visible.add(i);
   labels.forEach((label,index)=>{label.style.visibility=visible.has(index)?'visible':'hidden';});
 }
 function renderChart() {
@@ -714,7 +938,7 @@ function renderChart() {
   const bars = points.map(([day,value],index)=> {
     const description=shortDate(day)+' · '+label+' '+format(value,kind)+(day===days.at(-1)?' · 盘中':'');
     const classes=['barcell','selected',day===latestDay?'partial':'',value==null?'missing':value===0?'zero':''].join(' ');
-    return '<button class="'+classes+'" aria-label="'+html(description)+'" data-point="'+index+'" title="'+html(description)+'"><span class="bar" style="height:'+Math.max(0,(value??0)/ceiling*100)+'%"></span></button>';
+    return '<button class="'+classes+'" style="--i:'+index+'" aria-label="'+html(description)+'" data-point="'+index+'" title="'+html(description)+'"><span class="bar" style="height:'+Math.max(0,(value??0)/ceiling*100)+'%"></span></button>';
   }).join('');
   const gridStyle = 'style="grid-template-columns:repeat('+chartDays.length+',minmax(0,1fr))"';
   $('chart').innerHTML='<div class="plot"><div class="axis">'+[1,.75,.5,.25,0].map(p=>'<span>'+axisText(p*ceiling)+'</span>').join('')+'</div><div class="bars" '+gridStyle+'>'+bars+'</div><div></div><div class="ticks" '+gridStyle+'>'+chartDays.map(d=>'<span>'+shortDate(d)+'</span>').join('')+'</div></div>';
@@ -736,9 +960,9 @@ function renderRank(accounts) {
   const ranked = accounts.filter(row=>row.spend>0);
   const total = sum(ranked,'spend');
   $('rank-label').textContent=state.account ? '当前账户 · USD' : '占所选账户总花费的比例 · USD';
-  $('rank').innerHTML = ranked.length ? ranked.map(row=>{
+  $('rank').innerHTML = ranked.length ? ranked.map((row,index)=>{
     const share = (100*row.spend/total).toFixed(1);
-    return '<button data-account="'+html(row.id)+'" title="筛选 '+html(row.name)+'"><span class="rank-top"><span>'+html(row.name)+'</span><b>'+share+'%</b></span><span class="track"><i style="width:'+share+'%"></i></span></button>';
+    return '<button style="--i:'+index+'" data-account="'+html(row.id)+'" title="筛选 '+html(row.name)+'"><span class="rank-top"><span>'+html(row.name)+'</span><b>'+share+'%</b></span><span class="track"><i style="width:'+share+'%"></i></span></button>';
   }).join('') : '<p class="empty">当前范围暂无正花费记录</p>';
 }
 const header = (columns, sortable=false) => '<thead><tr>'+columns.map(([key, label, style]) => {
@@ -786,8 +1010,10 @@ function renderCampaigns() {
   renderAdPath();
   const pair = creative ? creativePair() : null;
   const result = creative ? creativeState(pair) : null;
-  $('query-creatives').disabled = !state.product || rangeLength()>30 || (creative && result.status==='loading');
-  $('query-creatives').textContent = creative && result.status==='loading' ? '查询中…' : '查询素材';
+  const creativeLoading = creative && result.status==='loading';
+  $('query-creatives').disabled = !state.product || rangeLength()>30 || creativeLoading;
+  $('query-creatives').classList.toggle('is-loading', creativeLoading);
+  $('query-creatives').textContent = creativeLoading ? '查询中…' : '查询素材';
   const rows = detailSegments(), columns = detailMetrics(), size = 12;
   const pages = Math.max(1,Math.ceil(rows.length/size));
   state.page = Math.min(state.page,pages-1);
@@ -815,45 +1041,254 @@ function detailCells(row,kind) {
   if (kind==='products') return '<td><button class="link" data-campaign-key="'+key+'" data-product-id="'+id+'">'+id+'</button></td><td>'+name+'</td><td>'+account+'</td>';
   return '<td>'+id+'</td><td>'+html(row.product)+'</td><td>'+name+'</td>';
 }
+let previousView = '';
+let homeReturnScroll = null;
+const navBar = document.querySelector('.rail .nav');
+const navToggle = $('nav-toggle');
+const navMore = $('nav-more');
+const navMoreBtn = $('nav-more-btn');
+const navMoreMenu = $('nav-more-menu');
+const navMoreLabel = $('nav-more-label');
+const statusBtn = $('snapshot-btn');
+const statusPopover = $('nav-status-popover');
+const navItems = Array.from(navBar.querySelectorAll(':scope > button.nav-item[data-view]'));
+const secondaryItems = navItems.filter(btn => btn.dataset.priority === 'secondary');
+const navOrder = navItems.map(btn => btn.dataset.view);
+const navIndicator = document.createElement('span');
+navIndicator.className = 'nav-indicator';
+navIndicator.setAttribute('aria-hidden', 'true');
+navBar.append(navIndicator);
+
+let foldedItems = [];
+let foldedViews = new Set();
+
+function setMoreMenu(open, restoreFocus = false) {
+  navMoreMenu.hidden = !open;
+  navMoreBtn.setAttribute('aria-expanded', String(open));
+  if (open) setStatusPopover(false);
+  if (!open && restoreFocus) navMoreBtn.focus();
+}
+function setStatusPopover(open, restoreFocus = false) {
+  statusPopover.hidden = !open;
+  statusBtn.setAttribute('aria-expanded', String(open));
+  if (open) setMoreMenu(false);
+  if (!open && restoreFocus) statusBtn.focus();
+}
+function setMobileNav(open) {
+  navBar.classList.toggle('is-open', open);
+  navToggle.setAttribute('aria-expanded', String(open));
+  if (!open) { setMoreMenu(false); setStatusPopover(false); }
+}
+
+function buildMoreMenu(items) {
+  navMoreMenu.replaceChildren(...items.map(sourceBtn => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.setAttribute('role', 'menuitem');
+    item.dataset.view = sourceBtn.dataset.view;
+    if (sourceBtn.getAttribute('aria-current') === 'page') item.setAttribute('aria-current', 'page');
+    const icon = sourceBtn.querySelector('.nav-ico')?.cloneNode(true);
+    const body = document.createElement('span');
+    body.className = 'more-item-body';
+    const title = document.createElement('strong');
+    title.textContent = sourceBtn.querySelector('.nav-label')?.textContent || sourceBtn.textContent.trim();
+    const desc = document.createElement('small');
+    desc.textContent = sourceBtn.dataset.desc || '';
+    body.append(title, desc);
+    const key = document.createElement('kbd');
+    key.textContent = sourceBtn.dataset.key || '';
+    item.append(...(icon ? [icon] : []), body, key);
+    return item;
+  }));
+}
+
+function syncAdaptiveNav() {
+  const isMobile = window.innerWidth <= 767;
+  if (isMobile) {
+    foldedItems = [];
+    foldedViews = new Set();
+    for (const btn of navItems) btn.hidden = false;
+    navMore.hidden = true;
+    setMoreMenu(false);
+    updateNavIndicator();
+    return;
+  }
+  const available = navBar.clientWidth;
+  if (!available) return;
+  // First measure all 8 items visible
+  for (const btn of navItems) btn.hidden = false;
+  navMore.hidden = true;
+  const gap = 3;
+  const widths = navItems.map(btn => btn.offsetWidth);
+  const allWidth = widths.reduce((sum, w) => sum + w, 0) + gap * (navItems.length - 1);
+  if (allWidth <= available - 4 && window.innerWidth >= 1400) {
+    foldedItems = [];
+    foldedViews = new Set();
+    setMoreMenu(false);
+    updateMoreActiveState();
+    updateNavIndicator();
+    return;
+  }
+  // Fold dynamically from right to left so nav NEVER overlaps .rail-actions
+  navMore.hidden = false;
+  const selected = state.view === 'campaigns' ? 'overview' : state.view;
+  // Reserve width for navMoreBtn (including longest secondary label when active)
+  const activeCandidate = navItems.find(b => b.dataset.view === selected);
+  navMoreLabel.textContent = activeCandidate ? (activeCandidate.querySelector('.nav-label')?.textContent || '更多') : '更多';
+  const moreWidth = Math.max(76, navMoreBtn.offsetWidth) + gap;
+  let used = moreWidth;
+  let visibleCount = 0;
+  const maxDirect = window.innerWidth < 1400 ? navItems.length - secondaryItems.length : navItems.length - 1;
+  for (let i = 0; i < maxDirect; i++) {
+    if (used + widths[i] + (i ? gap : 0) <= available - 4 || i < 2) {
+      used += widths[i] + (i ? gap : 0);
+      visibleCount = i + 1;
+    } else {
+      break;
+    }
+  }
+  foldedItems = navItems.slice(visibleCount);
+  foldedViews = new Set(foldedItems.map(btn => btn.dataset.view));
+  for (const btn of navItems) btn.hidden = foldedViews.has(btn.dataset.view);
+  navMore.hidden = foldedItems.length === 0;
+  if (foldedItems.length) buildMoreMenu(foldedItems);
+  else setMoreMenu(false);
+  updateMoreActiveState();
+  updateNavIndicator();
+}
+
+function updateMoreActiveState() {
+  const selected = state.view === 'campaigns' ? 'overview' : state.view;
+  const activeFolded = foldedViews.has(selected) ? foldedItems.find(btn => btn.dataset.view === selected) : null;
+  navMoreBtn.dataset.active = String(Boolean(activeFolded));
+  navMoreLabel.textContent = activeFolded ? (activeFolded.querySelector('.nav-label')?.textContent || '更多') : '更多';
+  for (const menuItem of navMoreMenu.querySelectorAll('button[data-view]')) {
+    if (menuItem.dataset.view === selected) menuItem.setAttribute('aria-current', 'page');
+    else menuItem.removeAttribute('aria-current');
+  }
+}
+
+navToggle.addEventListener('click', () => setMobileNav(!navBar.classList.contains('is-open')));
+navMoreBtn.addEventListener('click', event => {
+  event.stopPropagation();
+  setMoreMenu(navMoreMenu.hidden);
+});
+statusBtn.addEventListener('click', event => {
+  event.stopPropagation();
+  setStatusPopover(statusPopover.hidden);
+});
+document.addEventListener('click', event => {
+  if (!navMoreMenu.hidden && !event.target.closest('#nav-more')) setMoreMenu(false);
+  if (!statusPopover.hidden && !event.target.closest('#nav-status-wrap')) setStatusPopover(false);
+  if (navBar.classList.contains('is-open') && !event.target.closest('.rail')) setMobileNav(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    if (!navMoreMenu.hidden) { event.preventDefault(); setMoreMenu(false, true); return; }
+    if (!statusPopover.hidden) { event.preventDefault(); setStatusPopover(false, true); return; }
+    if (navBar.classList.contains('is-open')) { event.preventDefault(); setMobileNav(false); navToggle.focus(); return; }
+  }
+  if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && /^[1-8]$/.test(event.key)) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
+    const target = navOrder[Number(event.key) - 1];
+    if (target) { event.preventDefault(); go(target); }
+  }
+});
+
+function updateNavIndicator() {
+  if (window.innerWidth <= 767) {
+    navBar.classList.remove('has-indicator');
+    navIndicator.style.opacity = '0';
+    return;
+  }
+  const active = navBar.querySelector(':scope > button.nav-item[aria-current="page"]:not([hidden])') ||
+    (!navMore.hidden && navMoreBtn.dataset.active === 'true' ? navMoreBtn : null);
+  if (!active) {
+    navBar.classList.remove('has-indicator');
+    navIndicator.style.opacity = '0';
+    return;
+  }
+  const rect = active.getBoundingClientRect();
+  const barRect = navBar.getBoundingClientRect();
+  if (!rect.width) { navBar.classList.remove('has-indicator'); navIndicator.style.opacity = '0'; return; }
+  navBar.classList.add('has-indicator');
+  navIndicator.style.opacity = '1';
+  navIndicator.style.width = Math.max(20, rect.width - 16) + 'px';
+  navIndicator.style.transform = 'translateX(' + (rect.left - barRect.left + 8) + 'px)';
+}
+function triggerViewTransition(view) {
+  if (prefersReducedMotion()) return;
+  const section = $(view);
+  if (section) {
+    section.classList.remove('view-enter');
+    void section.offsetWidth;
+    section.classList.add('view-enter');
+  }
+}
 function render() {
   const [title,subtitle] = titles[state.view];
+  const viewChanged = previousView !== state.view;
+  previousView = state.view;
   $('title').textContent=title;
   $('subtitle').textContent=subtitle;
   for (const view of Object.keys(titles)) $(view).hidden=state.view!==view;
+  const selected=state.view==='campaigns'?'overview':state.view;
   document.querySelectorAll('.nav [data-view]').forEach(button=> {
-    const selected=state.view==='campaigns'?'overview':state.view;
     if (button.dataset.view===selected) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   });
+  syncAdaptiveNav();
+  setMoreMenu(false);
+  setMobileNav(false);
+  if (viewChanged) triggerViewTransition(state.view);
   const planning = state.view==='roadmap';
   const shopping = state.view==='shop';
+  const inventory = state.view==='fbt';
   const home = state.view==='home';
   const analysis = state.view==='analysis';
   const library = state.view==='creative-library';
-  $('filter-card').hidden=planning||shopping;
-  $('page-actions').hidden=shopping;
-  $('snapshot-tag').hidden=planning;
-  $('ad-tabs').hidden=home||analysis||planning||shopping||library;
+  const products = state.view==='product-analysis';
+  $('filter-card').hidden=planning||shopping||inventory||products;
+  $('ad-tabs').hidden=home||analysis||planning||shopping||library||inventory||products;
   for(const tab of $('ad-tabs').querySelectorAll('button')) tab.setAttribute('aria-pressed',String(tab.dataset.view===state.view));
   $('report-filter').hidden=home||library;
   $('account-filter').hidden=home;
   $('market-filter-label').hidden=!home;
   $('analysis-market-label').hidden=!analysis;
   $('export').title=home?'导出站点对比':analysis?'导出运营分析':library?'导出素材排行':'导出当前广告报表';
+  if (products) { void productAnalysis.show(); return; }
+  if (inventory) {
+    const frame = $('fbt-frame');
+    if (!frame.hasAttribute('src')) {
+      frame.classList.add('is-loading');
+      $('fbt-loading').hidden = false;
+      frame.src = frame.dataset.src;
+    }
+    return;
+  }
   if (shopping) {
     const frame = $('shop-frame');
     const target = frame.dataset.src + '&' + new URLSearchParams({market:shopMarket||'ALL',start:state.start,end:state.end});
-    if (frame.getAttribute('src') !== target) frame.setAttribute('src',target);
+    if (frame.getAttribute('src') !== target) {
+      frame.classList.add('is-loading');
+      $('shop-loading').hidden = false;
+      frame.setAttribute('src',target);
+    }
     return;
   }
   if (home) {
-    $('context').textContent=state.start+' 至 '+state.end+' · 店铺按站点筛选 · 广告卡片覆盖全部已载入账户';
+    $('context').innerHTML='<span class="dot"></span><span>'+state.start+' 至 '+state.end+' · 店铺按站点筛选 · 广告花费覆盖全部已载入账户</span>';
     businessOverview.show({start:state.start,end:state.end,snapshot:data});
     return;
   }
   if (planning) {
     const frame = $('roadmap-frame');
-    if (!frame.hasAttribute('src')) frame.src = frame.dataset.src;
+    if (!frame.hasAttribute('src')) {
+      frame.classList.add('is-loading');
+      $('roadmap-loading').hidden = false;
+      frame.src = frame.dataset.src;
+    }
     return;
   }
   $('family').disabled=state.view==='campaigns';
@@ -885,13 +1320,19 @@ function render() {
 }
 function go(view) {
   state.view=view;
-  const linkedViews = ['shop','home','analysis','creative-library'];
+  const linkedViews = ['shop','home','analysis','creative-library','fbt','product-analysis','roadmap'];
   if (linkedViews.includes(view)) history.replaceState(null,'','#'+view);
   else if (linkedViews.includes(location.hash.slice(1))) history.replaceState(null,'',location.pathname+location.search);
   state.page=0;
   if (view==='campaigns' && state.family!=='gmv') { state.family='gmv'; state.metric='spend'; }
   render();
-  window.scrollTo(0,0);
+  if (view==='home' && homeReturnScroll !== null) {
+    const y = homeReturnScroll;
+    homeReturnScroll = null;
+    window.scrollTo(0, y);
+  } else {
+    window.scrollTo(0,0);
+  }
 }
 function exportCsv() {
   const campaign = state.view==='campaigns';
@@ -912,16 +1353,24 @@ function exportCsv() {
   const link=document.createElement('a'); link.href=url; link.download='SUNLU-'+state.family+'-'+(campaign?state.detail:state.view)+'-'+state.start+'_'+state.end+'.csv'; link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+let toastTimer = 0;
 function setMessage(message,error=false) {
-  $('action-status').textContent=message;
-  $('action-status').toggleAttribute('data-error',error);
+  const el = $('action-status');
+  clearTimeout(toastTimer);
+  el.textContent=message;
+  el.toggleAttribute('data-error',error);
+  el.classList.toggle('is-visible', Boolean(message));
+  if (message && !error) {
+    toastTimer = setTimeout(() => { el.classList.remove('is-visible'); el.textContent = ''; }, 4200);
+  }
 }
 function updateSavedLabel() {
   $('save-time').textContent=savedAt?'上次保存 '+timeText(savedAt)+'（北京时间）':'当前浏览器尚未手动保存';
 }
 function updateSnapshotControls() {
   $('account').innerHTML='<option value="">全部广告账户</option>'+data.accounts.map(([id,name])=>'<option value="'+html(id)+'">'+html(name+(liveAccounts.has(id)?'':'（历史）'))+'</option>').join('');
-  $('snapshot-tag').textContent='数据更新 '+timeText(data.asOf)+' · '+liveAccounts.size+'/'+data.accounts.length+' 个账户可更新';
+  const stamp = timeText(data.asOf);
+  $('snapshot-tag').textContent='更新于 '+stamp+' · '+liveAccounts.size+'/'+data.accounts.length+' 个账户可更新';
   $('refresh').title=liveConfigured?'从 TikTok 官方 API 拉取最新广告数据':'重新加载服务器上的广告快照';
   for (const [id,key] of [['start-date','start'],['end-date','end']]) {
     $(id).min=earliestSelectableDay;
@@ -988,30 +1437,92 @@ function saveWorkspace() {
     render();
   } catch(error) { setMessage(error.message || '当前浏览器无法保存。',true); }
 }
+function applyAdsSnapshot(result) {
+  if (Date.parse(result.snapshot.asOf)<Date.parse(data.asOf)) return;
+  const wholeMonth=state.start===monthStart && state.end===latestDay;
+  const followingEnd=state.end===latestDay;
+  const draft=['start-date','end-date'].map(id=>$(id).value);
+  const dirty=draft[0]!==state.start || draft[1]!==state.end;
+  if (data.asOf!==result.snapshot.asOf) creativeResults.clear();
+  data=result.snapshot;
+  liveConfigured=result.liveConfigured;
+  liveAccounts=new Set(result.liveAccountIds);
+  indexSnapshot();
+  if (wholeMonth) state.start=monthStart;
+  if (followingEnd) state.end=latestDay;
+  if (!accountNames.has(state.account)) state.account='';
+  updateSnapshotControls();
+  if (dirty) {
+    $('start-date').value=draft[0];
+    $('end-date').value=draft[1];
+  }
+  render();
+}
+
+let checkingAdsSync=false, nextSyncPoll=0, syncDeadline=NaN, scheduledSyncState='';
+function renderAdsCountdown() {
+  const seconds=Math.max(0,Math.ceil((syncDeadline-performance.now())/1000));
+  let label='--:--';
+  if (scheduledSyncState==='running'||$('refresh').disabled) label='同步中';
+  else if (scheduledSyncState==='no-account') label='未授权';
+  else if (Number.isFinite(seconds)) label=seconds===0?'等待同步':
+    String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+  const text=$('ads-sync-countdown').firstChild;
+  if (text.nodeValue!==label) text.nodeValue=label;
+}
+
+async function checkAdsSync() {
+  if (document.hidden || checkingAdsSync) return;
+  checkingAdsSync=true;
+  try {
+    const sync=await adsApi('sync-status');
+    scheduledSyncState=sync.state;
+    const serverTime=Date.parse(sync.serverDate);
+    syncDeadline=performance.now()+Date.parse(sync.nextAt)-(Number.isFinite(serverTime)?serverTime:Date.now());
+    const remaining=syncDeadline-performance.now();
+    nextSyncPoll=performance.now()+(sync.state==='running'||remaining<=0?5000:Math.min(60_000,remaining+1000));
+    const next=sync.nextAt?' · 下次 '+timeText(sync.nextAt)+'（北京时间）':'';
+    $('ads-auto-sync').textContent={
+      running:'每小时一次 · 正在同步',
+      failed:'上次自动同步未成功，保留已有快照'+next,
+      'no-account':'暂无可在线同步的账户'+next,
+    }[sync.state]||'每小时一次'+next;
+    if ($('refresh').disabled || !['home','analysis','overview','campaigns','creative-library'].includes(state.view)) return;
+    if (Date.parse(sync.lastUpdatedAt)>Date.parse(data.asOf)) {
+      const result=await adsApi('snapshot').catch(()=>null);
+      if (result) applyAdsSnapshot(result);
+    }
+  } catch {
+    scheduledSyncState='';
+    syncDeadline=NaN;
+    nextSyncPoll=performance.now()+10_000;
+    $('ads-auto-sync').textContent='暂时无法读取自动同步状态';
+  } finally {
+    checkingAdsSync=false;
+    renderAdsCountdown();
+  }
+}
+
 async function refreshAds() {
   const button=$('refresh');
+  const label=button.querySelector('.btn-text');
   button.disabled=true;
-  button.textContent=liveConfigured?'更新中…':'读取中…';
+  renderAdsCountdown();
+  button.classList.add('is-loading');
+  if (label) label.textContent=liveConfigured?'同步中…':'读取中…';
   setMessage(liveConfigured?'正在查询 TikTok Ads，请稍候。':'');
   if (state.view==='home') businessOverview.show({start:state.start,end:state.end,snapshot:data,refresh:true});
   if (state.view==='analysis') operationsAnalysis.show({...state,snapshot:data,refresh:true});
   try {
     const result=await adsApi('refresh',{});
-    const wholeMonth=state.start===monthStart && state.end===latestDay;
-    const followingEnd=state.end===latestDay;
-    if (data.asOf!==result.snapshot.asOf) creativeResults.clear();
-    data=result.snapshot;
-    liveConfigured=result.liveConfigured;
-    liveAccounts=new Set(result.liveAccountIds);
-    indexSnapshot();
-    if (wholeMonth) state.start=monthStart;
-    if (followingEnd) state.end=latestDay;
-    if (!accountNames.has(state.account)) state.account='';
-    updateSnapshotControls();
-    render();
+    applyAdsSnapshot(result);
     setMessage(result.mode==='live'?'已通过 TikTok 官方 API 更新 '+liveAccounts.size+' 个已授权账户。':'已读取服务器上的历史快照。当前没有可在线更新的账户。');
-  } catch(error) { setMessage(error.message,true); }
-  finally { button.disabled=false;button.textContent='同步数据'; }
+  } catch(error) { setMessage('广告同步失败，正在显示上次成功读取的数据（'+timeText(data.asOf)+'）。'+error.message,true); }
+  finally {
+    button.disabled=false;button.classList.remove('is-loading');if (label) label.textContent='同步';
+    renderAdsCountdown();
+    void checkAdsSync();
+  }
 }
 async function queryCreatives() {
   if (!state.product || rangeLength()>30) return;
@@ -1069,6 +1580,9 @@ if (location.hash==='#shop') state.view='shop';
 if (location.hash==='#home') state.view='home';
 if (location.hash==='#analysis') state.view='analysis';
 if (location.hash==='#creative-library') state.view='creative-library';
+if (location.hash==='#fbt') state.view='fbt';
+if (location.hash==='#product-analysis') state.view='product-analysis';
+if (location.hash==='#roadmap') state.view='roadmap';
 updateSnapshotControls();
 updateSavedLabel();
 for (const id of ['family','account']) $(id).addEventListener('change',event=>{
@@ -1134,16 +1648,53 @@ $('export').onclick=()=>{
 };
 $('refresh').onclick=refreshAds;
 window.addEventListener('message',event=>{
-  const frame=$('shop-frame');
-  if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='sunlu-shop-height'){
+  if(event.origin!==location.origin) return;
+  const shopFrame=$('shop-frame');
+  if(event.source===shopFrame.contentWindow && event.data?.type==='sunlu-shop-height'){
     const height=event.data.height;
-    if(Number.isFinite(height)&&height>=0&&height<100000) frame.style.height=Math.ceil(height)+'px';
+    if(Number.isFinite(height)&&height>=0&&height<100000) shopFrame.style.height=Math.ceil(height)+'px';
+    return;
   }
+  const fbtFrame=$('fbt-frame');
+  if(event.source===fbtFrame.contentWindow && event.data?.type==='sunlu-fbt-height'){
+    const height=event.data.height;
+    if(Number.isFinite(height)&&height>=0&&height<100000) fbtFrame.style.height=Math.ceil(height)+'px';
+  }
+});
+function syncSelectTitles(root = document) {
+  for (const select of root.querySelectorAll('select')) {
+    const label = select.selectedOptions[0]?.textContent?.trim() || '';
+    if (select.title !== label) select.title = label;
+  }
+}
+document.addEventListener('change', event => {
+  if (event.target instanceof HTMLSelectElement) syncSelectTitles(event.target.parentElement || document);
 });
 $('save').onclick=saveWorkspace;
 $('query-creatives').onclick=queryCreatives;
-$('campaign-select').onchange=event=>{adParents.delete('products');state.campaign=event.target.value;state.product='';state.page=0;renderCampaigns();};
-$('product-select').onchange=event=>{state.product=event.target.value;state.page=0;renderCampaigns();};
+$('campaign-select').onchange=event=>{adParents.delete('products');state.campaign=event.target.value;state.product='';state.page=0;renderCampaigns();syncSelectTitles();};
+$('product-select').onchange=event=>{state.product=event.target.value;state.page=0;renderCampaigns();syncSelectTitles();};
+const navHeader = navBar.closest('.rail');
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--nav-height',navHeader.offsetHeight+'px');
+  syncAdaptiveNav();
+}).observe(navHeader);
+for (const [frameId, loadId] of [['shop-frame','shop-loading'],['roadmap-frame','roadmap-loading'],['fbt-frame','fbt-loading']]) {
+  $(frameId).addEventListener('load', () => {
+    $(frameId).classList.remove('is-loading');
+    $(loadId).hidden = true;
+  });
+}
+new MutationObserver(() => syncSelectTitles()).observe(document.body, { childList: true, subtree: true });
+syncAdaptiveNav();
 render();
+syncSelectTitles();
+void checkAdsSync();
+setInterval(()=>{
+  if (document.hidden) return;
+  renderAdsCountdown();
+  if (performance.now()>=nextSyncPoll) void checkAdsSync();
+},1000);
+document.addEventListener('visibilitychange',checkAdsSync);
 </script>
 </body></html>

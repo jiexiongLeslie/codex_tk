@@ -71,7 +71,11 @@ async function request(path, params) {
     error.rateLimited = true;
     throw error;
   }
-  if (!response.ok) throw new Error(`TikTok 广告 API 请求失败（HTTP ${response.status}）。`);
+  if (!response.ok) {
+    const error = new Error(`TikTok 广告 API 请求失败（HTTP ${response.status}）。`);
+    error.temporary = [500, 502, 503, 504].includes(response.status);
+    throw error;
+  }
   const result = await response.json();
   if (result.code !== 0) {
     const reference = typeof result.request_id === 'string' && /^[a-z0-9]+$/i.test(result.request_id)
@@ -79,24 +83,29 @@ async function request(path, params) {
     const error = new Error(`TikTok 广告 API 拒绝查询（${Number(result.code) || '未知错误'}${reference}）。`);
     error.providerCode = Number(result.code);
     error.rateLimited = error.providerCode === 40100;
+    error.temporary = error.providerCode === 51010;
     throw error;
   }
   return result.data;
 }
 
+async function requestWithRetry(path, params, delays) {
+  for (const [attempt, wait] of delays.entries()) {
+    if (wait) await delay(wait);
+    try {
+      return await request(path, params);
+    } catch (error) {
+      const canRetry = error.rateLimited || error.temporary ||
+        error.name === 'TimeoutError' || error.cause?.code === 'UND_ERR_CONNECT_TIMEOUT';
+      if (!canRetry || attempt === delays.length - 1) throw error;
+    }
+  }
+}
+
 let gmvReportQueue = Promise.resolve();
 
 function requestGmvReport(params) {
-  const result = gmvReportQueue.then(async () => {
-    for (const wait of [1000, 3000, 8000, 15000]) {
-      await delay(wait);
-      try {
-        return await request(reportPath, params);
-      } catch (error) {
-        if (!error.rateLimited || wait === 15000) throw error;
-      }
-    }
-  });
+  const result = gmvReportQueue.then(() => requestWithRetry(reportPath, params, [1000, 3000, 8000, 15000]));
   gmvReportQueue = result.then(() => {}, () => {});
   return result;
 }
@@ -106,7 +115,7 @@ async function report(path, params) {
   let totalPages;
   for (let page = 1; page <= (totalPages ?? 1); page++) {
     const pageParams = { ...params, page, page_size: pageSize };
-    const result = await (path === reportPath ? requestGmvReport(pageParams) : request(path, pageParams));
+    const result = await (path === reportPath ? requestGmvReport(pageParams) : requestWithRetry(path, pageParams, [0, 1500, 4500]));
     const count = result?.page_info?.total_page;
     if (!Array.isArray(result?.list) || !Number.isSafeInteger(count) || count < 0 || count > 100 ||
         (totalPages !== undefined && count !== totalPages)) {
@@ -155,7 +164,7 @@ function dimensionId(row, field) {
 }
 
 async function getStores(account) {
-  const result = await request('gmv_max/store/list/', { advertiser_id: account });
+  const result = await requestWithRetry('gmv_max/store/list/', { advertiser_id: account }, [0, 1500, 4500]);
   if (!Array.isArray(result?.store_list)) throw new Error('TikTok 广告 API 返回的店铺列表无效。');
   const stores = result.store_list
     .filter(store => store.is_gmv_max_available && store.store_status === 'ACTIVE')

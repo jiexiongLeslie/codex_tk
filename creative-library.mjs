@@ -177,6 +177,7 @@ export function createCreativeLibrary({request,collect,divide,format,html,plotTr
     const jobs=tasks(combos);
     el('coverage').textContent=loaded ? complete+' / '+combos.length+' 组已查全，'+partial+' 组部分覆盖' : loading?'正在检查本地覆盖…':'';
     el('sync').disabled=busy || loading || days()>30 || !jobs.length;
+    el('sync').classList.toggle('is-loading', busy);
     el('sync').textContent=busy?'正在补查…':jobs.length>1?'补查高花费商品（'+jobs.length+' 组）':'补查素材报表';
     el('sync').title=days()>30?'在线查询最多 30 天，请缩短日期区间。':'';
     renderTable(report.rows.filter(matches),new Map(combos.map(row=>[pairKey(row),row.days])));

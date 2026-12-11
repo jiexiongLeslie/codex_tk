@@ -6,36 +6,36 @@
 <link rel="icon" href="/tk-mark.svg" type="image/svg+xml">
 <title>SUNLU · 店铺经营</title>
 <style>
-  :root { color-scheme: light; font-family: Inter, "Microsoft YaHei", system-ui, sans-serif; color: #27263b; background: #f5f5fb; }
+  :root { color-scheme: light; font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; color: #162238; background: #f3f6fb; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; }
-  main { max-width: 1330px; padding: 34px 24px; margin: auto; }
+  main { max-width: 1680px; padding: 24px 24px 40px; margin: auto; }
   .embedded { background: transparent; }
   .embedded main { max-width: none; padding: 0 0 18px; }
   .embedded .page-heading { display: none; }
   .embedded header { justify-content: end; }
-  .embedded #filters-panel { margin-top: 6px; }
+  .embedded #filters-panel { margin-top: 0; }
   header { display: flex; align-items: start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-  h1 { margin: 10px 0; font-size: clamp(26px, 4vw, 36px); }
-  h2 { margin: 0 0 14px; font-size: 17px; }
+  h1 { margin: 8px 0; font-size: clamp(24px, 3vw, 28px); }
+  h2 { margin: 0 0 14px; font-size: 18px; }
   p { line-height: 1.6; margin: 8px 0; }
-  a { color: #5941a4; }
+  a { color: #1a4fd0; }
   header a { display: inline-block; text-decoration: none; font-weight: 650; }
-  .muted { color: #625f75; font-size: 14px; }
-  .panel, .metric { background: #fff; border: 1px solid #dedbea; border-radius: 14px; padding: 18px; box-shadow: 0 5px 15px #39266a08; }
-  .panel { margin-top: 18px; }
+  .muted { color: #475569; font-size: 14px; }
+  .panel, .metric { background: #fff; border: 1px solid #dce5f2; border-radius: 12px; padding: 20px; box-shadow: 0 1px 2px rgba(22, 34, 56, .04); }
+  .panel { margin-top: 20px; }
   .toolbar { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
   .setup { display: grid; gap: 12px; margin: 14px 0; }
   .setup-link { max-width: 740px; }
   .setup-actions, .setup-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   #settings { scroll-margin-top: 16px; }
-  label { display: grid; gap: 6px; font-size: 14px; }
-  input, select, button { font: inherit; min-height: 39px; padding: 8px 12px; border-radius: 8px; }
-  input, select { border: 1px solid #c8c3da; background: #fff; color: #27263b; }
-  button { background: #6248ad; border: 1px solid #6248ad; color: #fff; font-weight: 650; cursor: pointer; }
+  label { display: grid; gap: 6px; font-size: 13px; }
+  input, select, button { font: inherit; min-height: 40px; padding: 8px 12px; border-radius: 8px; }
+  input, select { border: 1px solid #b8c7dc; background: #fff; color: #162238; }
+  button { background: #1a4fd0; border: 1px solid #1a4fd0; color: #fff; font-weight: 600; cursor: pointer; }
   button:disabled { opacity: .55; cursor: default; }
-  :focus-visible { outline: 2px solid #7456cf; outline-offset: 2px; }
+  :focus-visible { outline: 2px solid #2457d6; outline-offset: 2px; }
   .metrics { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
   .metric { display: grid; gap: 8px; }
   .metric strong { font-size: 22px; overflow-wrap: anywhere; }
@@ -63,6 +63,33 @@
   .chart-card details { margin-top: 8px; font-size: 13px; }
   .product-pickers > label { min-width: 0; }
   .product-pickers select { width: min(100%, 330px); }
+  .product-title { white-space: normal; text-align: left; max-width: 380px; }
+  .product-source { display: inline-block; margin-top: 4px; font-size: 12px; }
+  .product-flags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  .product-flags .badge { background: #fff4dc; color: #814900; }
+  .product-drill { margin-top: 20px; padding-top: 16px; border-top: 1px solid #d5deed; scroll-margin-top: 16px; }
+  .product-drill-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .product-drill-header h4 { margin: 4px 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+  .product-drill-header button { flex: none; }
+  .product-drill figcaption { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .product-drill details { margin-top: 14px; }
+  .data-coverage { margin: 8px 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--control); }
+  .data-coverage summary { cursor: pointer; }
+  .data-coverage-summary { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: 6px; }
+  .data-coverage ul { margin: 8px 0 0; padding-left: 22px; overflow-wrap: anywhere; }
+  .data-coverage .badge[data-state="notice"] { background: #fff4dc; color: #814900; }
+  #funnel-metric { min-width: 0; margin: 0; padding: 0; border: 0; }
+  #funnel-metric legend { margin-bottom: 6px; font-weight: 650; }
+  .trend-options, .trend-series { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+  .trend-options label { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+  .trend-options input[type=checkbox] { width: auto; min-width: 0; margin: 0; accent-color: var(--accent); }
+  .trend-series { margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; }
+  .trend-series li::before { display: inline-block; width: 1em; margin-right: 5px; border-top: 3px solid var(--series-color); vertical-align: middle; content: ''; }
+  .trend-series [data-dashed]::before { border-top-style: dashed; }
+  #shop-funnel {
+    --trend-carts: #b15a0c; --trend-carts-area: #e78e3933; --trend-conversion: #8239ba; --trend-conversion-area: #a56cdb33;
+    --trend-shop-2: #ab3971; --trend-shop-3: #6457b8; --trend-shop-4: #396a3b; --trend-shop-5: #815740;
+  }
   @media (max-width: 900px) { .chart-grid { grid-template-columns: minmax(0,1fr); } }
   @media (max-width: 540px) {
     main { padding: 18px 12px; }
@@ -130,6 +157,94 @@
     </div>
     <p class="muted">来源为 TikTok Shop Analytics。点击率为商品点击 ÷ 商品曝光。付款转化率采用平台商品详情页访客付款口径，只查已结束的当地日期。</p>
   </section>
+  <section class="panel" id="shop-funnel" hidden aria-labelledby="funnel-title">
+    <section id="funnel-comparison" hidden aria-labelledby="funnel-comparison-title">
+      <h2 id="funnel-comparison-title">五家店铺对比</h2>
+      <p id="funnel-comparison-period" class="muted" role="status"></p>
+      <div class="table-scroll" tabindex="0" aria-label="五家店铺流量表现与环比">
+        <table><thead><tr><th scope="col">店铺</th><th scope="col">商品曝光</th><th scope="col">商品点击</th><th scope="col">点击率</th><th scope="col">商品加购</th><th scope="col">付款转化率</th><th scope="col">数据状态</th></tr></thead>
+          <tbody id="funnel-comparison-rows"></tbody></table>
+      </div>
+      <p class="muted">色标为相对上一等长周期的变化率。点击店铺查看下方趋势和商品链接。</p>
+    </section>
+    <h2 id="funnel-title" tabindex="-1">店铺流量趋势</h2>
+    <div class="toolbar product-pickers">
+      <label>店铺<select id="funnel-market"></select></label>
+      <label>趋势口径<select id="funnel-mode"><option value="value">原值（单项）</option><option value="index">相对走势（基准 100）</option><option value="change">日环比</option></select></label>
+      <fieldset id="funnel-metric">
+        <legend>指标（可多选）</legend>
+        <div class="trend-options">
+          <label><input type="checkbox" value="impressions" checked>商品曝光</label>
+          <label><input type="checkbox" value="clicks">商品点击</label>
+          <label><input type="checkbox" value="carts">商品加购次数</label>
+          <label><input type="checkbox" value="conversion">付款转化率</label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="funnel-chart-boundary">
+      <p id="funnel-status" class="muted" role="status"></p>
+      <details class="data-coverage" id="funnel-trend-coverage" hidden>
+        <summary>趋势数据覆盖</summary>
+      </details>
+      <figure class="chart-card">
+        <ul class="trend-series" id="funnel-trend-legend" aria-label="趋势图图例"></ul>
+        <div class="trend-plot"><canvas id="funnel-chart" tabindex="0" aria-label="店铺流量每日趋势"></canvas></div>
+      </figure>
+      <p class="muted" style="margin:10px 0 0;font-size:.8125rem">店铺付款转化率采用平台商品详情页访客付款口径。全部店铺的曝光、点击和加购按当地日汇总，付款转化率按店展示。</p>
+      <details id="funnel-daily-details">
+        <summary>查看每日数据与环比<span id="funnel-daily-shop"></span></summary>
+        <p class="muted">环比与前一自然日比较。前一天为零或任一天缺数据时留空。</p>
+        <p id="funnel-daily-status" class="muted" role="status"></p>
+        <details class="data-coverage" id="funnel-daily-coverage" hidden>
+          <summary>每日明细数据覆盖</summary>
+        </details>
+        <div id="funnel-daily" class="table-scroll"></div>
+      </details>
+    </div>
+    <h3>商品链接表现</h3>
+    <p id="funnel-products-shop" class="muted" hidden></p>
+    <p class="muted">点击商品名称查看该链接的每日流量与销售。关注点按同一店铺、同一期间的商品表现比较。</p>
+    <div class="toolbar product-pickers">
+      <label>搜索商品<input id="funnel-search" type="search" placeholder="商品名称或商品 ID"></label>
+      <label>排序<select id="funnel-sort"><option value="impressions">曝光从高到低</option><option value="clicks">点击从高到低</option><option value="carts">加购从高到低</option><option value="conversion">转化率从高到低</option></select></label>
+    </div>
+    <p id="funnel-products-status" class="muted" role="status"></p>
+    <div id="funnel-products-scroll" class="table-scroll" tabindex="0" aria-label="商品链接流量明细">
+      <table><thead><tr><th scope="col">商品链接</th><th scope="col">曝光</th><th scope="col">点击</th><th scope="col">加购次数</th><th scope="col">点击下单率</th><th scope="col">关注点</th></tr></thead><tbody id="funnel-products"></tbody></table>
+    </div>
+    <div class="product-drill" id="funnel-product-detail" hidden aria-labelledby="funnel-product-title">
+      <div class="product-drill-header">
+        <div><h4 id="funnel-product-title" tabindex="-1"></h4><p class="muted" id="funnel-product-context"></p></div>
+        <button type="button" id="funnel-product-close">收起明细</button>
+      </div>
+      <p class="muted" id="funnel-product-status" role="status"></p>
+      <details class="data-coverage" id="funnel-product-coverage" hidden>
+        <summary>商品数据覆盖</summary>
+      </details>
+      <div class="chart-grid" id="funnel-product-charts" hidden>
+        <figure class="chart-card">
+          <figcaption>每日流量<select id="funnel-product-traffic" aria-label="商品流量指标">
+            <option value="impressions">曝光</option><option value="clicks">点击</option><option value="carts">加购次数</option>
+            <option value="ctr">点击率</option><option value="conversion">点击下单率</option>
+          </select></figcaption>
+          <div class="trend-plot"><canvas id="funnel-product-traffic-chart" tabindex="0"></canvas></div>
+        </figure>
+        <figure class="chart-card">
+          <figcaption>每日销售<select id="funnel-product-sales" aria-label="商品销售指标">
+            <option value="units">销量</option><option value="gmv">GMV</option>
+          </select></figcaption>
+          <div class="trend-plot"><canvas id="funnel-product-sales-chart" tabindex="0"></canvas></div>
+        </figure>
+      </div>
+      <details id="funnel-product-daily" hidden>
+        <summary>查看完整每日明细</summary>
+        <div class="table-scroll" tabindex="0" aria-label="商品每日流量和销售数据">
+          <table><thead><tr><th scope="col">日期</th><th scope="col">曝光</th><th scope="col">点击</th><th scope="col">点击率</th><th scope="col">加购次数</th><th scope="col">点击下单率</th><th scope="col">销量</th><th scope="col">GMV</th><th scope="col">数据状态</th></tr></thead><tbody id="funnel-product-days"></tbody></table>
+        </div>
+      </details>
+    </div>
+    <p class="muted">店铺付款转化率采用平台商品详情页访客付款口径。链接转化率采用平台点击下单率。店铺加购按各商品的加购次数累计。</p>
+  </section>
   <section class="panel" id="market-overview" hidden>
     <h2>各店铺表现</h2>
     <p class="muted">点击市场名称查看每日订单、商品和 SKU 销售曲线。</p>
@@ -194,10 +309,12 @@
 </main>
 <script type="module">
 import { plotTrend } from './overview.mjs';
+import { createShopFunnel } from './shop-funnel.mjs';
 const byId = id => document.getElementById(id);
 const api = '/api/tiktok-shop/';
 const params = new URLSearchParams(location.search);
 const embedded = params.get('embedded') === '1';
+if (!embedded && location.hash === '#fbt-panel') location.replace('/#fbt');
 const local = location.hostname === 'localhost' && !embedded;
 document.documentElement.classList.toggle('embedded', embedded);
 document.body.classList.toggle('embedded', embedded);
@@ -212,6 +329,7 @@ let salesSelection;
 let salesFocusMarket = '';
 const salesSelections = new Map();
 const loadedReports = new Map();
+const funnel = createShopFunnel({request,plotTrend});
 const initialMarket = params.get('market') || 'ALL';
 const selectedMarket = () => connection?.markets.find(market => market.code === byId('market').value);
 const authorizationMarket = () => connection?.markets.find(market => market.code === byId('auth-market').value);
@@ -445,6 +563,7 @@ function renderOverviewProgress(outcomes) {
 function clearReport() {
   for (const id of ['results', 'metrics', 'market-overview', 'metric-note', 'traffic-panel', 'sales-panel']) byId(id).hidden = true;
   salesReport = undefined;
+  funnel.clear();
 }
 
 async function reportFor(market, start, end, signal) {
@@ -458,13 +577,16 @@ async function reportFor(market, start, end, signal) {
 function renderTraffic(outcomes) {
   const body = document.createDocumentFragment();
   const percent = value => value == null ? '—' : (value * 100).toFixed(2) + '%';
-  for (const { market, result, problem } of outcomes) {
+  for (const { market, end, result, problem } of outcomes) {
     const rows = result?.rows.length ? result.rows : [null];
     for (const item of rows) {
       const row = document.createElement('tr');
-      const state = problem || (item ? (item.impressions == null && item.clicks == null && item.conversion == null ? '平台暂无数据'
-        : item.latestDate && item.latestDate < result.end ? '平台更新至 ' + item.latestDate + '，所选区间未完整覆盖'
-        : '查询截至 ' + result.end)
+      const state = problem || (item ? [
+        item.latestDate ? '平台更新至 ' + [item.latestDate, result.end].sort()[0] : '平台更新日期未确认',
+        item.latestDate && item.latestDate < result.end ? '剩余已结束日期待更新' : '',
+        result.end < end ? '当地未结束日期暂未纳入' : '',
+        [item.impressions, item.clicks, item.conversion].some(value => value == null) ? '有指标未返回' : '',
+      ].filter(Boolean).join(' · ')
         : result?.state === 'missing-scope' ? '待授权 TikTok Shop Analytics'
         : result?.state === 'no-complete-day' ? '所选区间没有完整自然日'
         : market.authorized ? '读取中' : '店铺待授权');
@@ -482,7 +604,7 @@ function renderTraffic(outcomes) {
 }
 
 async function queryTraffic(markets, start, end, signal) {
-  const outcomes = markets.map(market => ({ market, result: market.analyticsAuthorized === false && market.authorized
+  const outcomes = markets.map(market => ({ market, end, result: market.analyticsAuthorized === false && market.authorized
     ? { state: 'missing-scope', rows: [] } : null }));
   renderTraffic(outcomes);
   await Promise.all(outcomes.filter(item => item.market.authorized && !item.result).map(async item => {
@@ -720,6 +842,7 @@ byId('market').addEventListener('change', () => {
     setupSales(cached.report, cached.start, cached.end);
     activeRead = new AbortController();
     void queryTraffic([selectedMarket()], cached.start, cached.end, activeRead.signal);
+    funnel.show([selectedMarket()],cached.start,cached.end,connection.markets);
   } else if (canRead()) byId('report-form').requestSubmit();
   else if (readingAll()) renderMarketOverview(connection.markets.map(market => ({ market })));
 });
@@ -807,9 +930,11 @@ byId('report-form').addEventListener('submit', async event => {
   const controller = new AbortController();
   const { signal } = controller;
   activeRead = controller;
+  byId('read').classList.add('is-loading');
   clearReport();
   status('正在读取 TikTok Shop 订单…');
   const traffic = queryTraffic(market ? [market] : connection.markets, start, end, signal);
+  funnel.show(market ? [market] : connection.markets,start,end,connection.markets);
   try {
     if (market) {
       const report = await reportFor(market, start, end, signal);
@@ -833,7 +958,10 @@ byId('report-form').addEventListener('submit', async event => {
     }
   } finally {
     await traffic;
-    if (activeRead === controller) activeRead = undefined;
+    if (activeRead === controller) {
+      activeRead = undefined;
+      byId('read').classList.remove('is-loading');
+    }
   }
 });
 
@@ -842,7 +970,18 @@ if (embedded && parent !== window) {
     parent.postMessage({ type: 'sunlu-shop-height', height: document.querySelector('main').offsetHeight }, location.origin);
   }).observe(document.querySelector('main'));
 }
+function syncSelectTitles() {
+  for (const select of document.querySelectorAll('select')) {
+    const label = select.selectedOptions[0]?.textContent?.trim() || '';
+    if (select.title !== label) select.title = label;
+  }
+}
+document.addEventListener('change', event => {
+  if (event.target instanceof HTMLSelectElement) syncSelectTitles();
+});
+new MutationObserver(syncSelectTitles).observe(document.body, { childList: true, subtree: true });
 loadStatus().then(() => {
+  syncSelectTitles();
   if (canRead()) byId('report-form').requestSubmit();
   else if (readingAll()) renderMarketOverview(connection.markets.map(market => ({ market })));
 }).catch(error => status(error.message, true));

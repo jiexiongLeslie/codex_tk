@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { readDailyReports, readStoredReport, shiftReportDay, storeReport } from './report-storage.mjs';
+import { readDailyReports, readOrderProductTitles, readStoredReport, shiftReportDay, storeReport } from './report-storage.mjs';
 
 const apiOrigin = 'https://open-api.tiktokglobalshop.com';
 const authOrigin = 'https://auth.tiktok-shops.com';
@@ -17,6 +17,9 @@ const markets = {
 const orderScope = 'seller.order.info';
 const shopScope = 'seller.authorization.info';
 const analyticsScope = 'data.shop_analytics.public.read';
+const extendedAnalytics = new Set(['product-performance','product-performance-trend','shop-sales-trend']);
+const maxAnalyticsDays = 1096;
+const fbtScope = 'seller.fbt.info';
 const dayMs = 86_400_000;
 const authLifetime = 10 * 60_000;
 const dateFormats = new Map(Object.values(markets).map(([, timeZone]) => [
@@ -113,6 +116,7 @@ async function providerRequest(url, options, operation) {
   if (!response.ok || payload?.code !== 0 || !payload.data) {
     const code = Number.isSafeInteger(payload?.code) ? payload.code : response.status;
     const error = new ShopError(502, operation + '失败，TikTok Shop 返回代码 ' + code + '。');
+    error.analyticsLookback = code === 28001022 && /lookback window/i.test(payload?.message || '');
     error.shopAuthorizationMismatch = code === 36009004 && /shop_id is invalid/i.test(payload?.message || '');
     if (/^[a-z0-9-]{8,100}$/i.test(payload?.request_id || '')) error.requestId = payload.request_id;
     throw error;
@@ -333,11 +337,133 @@ function mergeShopReports(days) {
   };
 }
 
+function historicalProductRows(catalogs) {
+  return catalogs.map(shop=>({
+    id:shop.id,shop:shop.name,
+    rows:shop.products.map(product=>{
+      const byCurrency=new Map();
+      let units=0, hasMissing=false;
+      for (const point of product.skus.flatMap(sku=>sku.days)) {
+        units+=point.units;
+        if (point.missingAmounts || !point.currency) hasMissing=true;
+        byCurrency.set(point.currency,(byCurrency.get(point.currency)||0)+point.amountCents);
+      }
+      const [symbol,amountCents]=byCurrency.entries().next().value||[];
+      return {id:product.id,title:product.name,metrics:{
+        units,orderAmount:!hasMissing&&byCurrency.size===1?{symbol,amount:amountCents/100}:null,
+      }};
+    }),
+  }));
+}
+
+async function readFbtInventory(config, token, shop) {
+  const query = { shop_cipher: shop.cipher };
+  const warehouses = await providerRequest(...signedRequest(config, token, '/fbt/202408/warehouses', query), '读取 FBT 仓库');
+  if (!Array.isArray(warehouses.warehouses)) throw new ShopError(502, 'TikTok FBT 仓库列表格式有误。');
+  const names = new Map(warehouses.warehouses.map(row => [row.fbt_warehouse_id, row.name]));
+  const rows = new Map(), tokens = new Set();
+  let pageToken, expected, count = 0;
+  do {
+    if (tokens.has(pageToken) || tokens.size >= 100) throw new ShopError(502, 'TikTok FBT 库存未能完整分页。');
+    tokens.add(pageToken);
+    const params = { ...query, page_size: 100, ...(pageToken ? { page_token: pageToken } : {}) };
+    const page = await providerRequest(...signedRequest(config, token, '/fbt/202408/inventory/search', params, {}), '读取 FBT 库存');
+    expected ??= page.total_count;
+    if (!Array.isArray(page.inventory) || !Number.isSafeInteger(expected) || page.total_count !== expected) {
+      throw new ShopError(502, 'TikTok FBT 库存在分页中变动，请重新同步。');
+    }
+    for (const row of page.inventory) {
+      count++;
+      const id = row.goods?.id, warehouse = row.fbt_warehouse_id;
+      const total = row.on_hand_detail?.total_quantity, available = row.on_hand_detail?.available_quantity;
+      const transit = row.in_transit_quantity;
+      if (typeof id !== 'string' || !/^\d+$/.test(id) || typeof warehouse !== 'string' || !/^\d+$/.test(warehouse) ||
+          [total, available, transit].some(value => !Number.isSafeInteger(value) || value < 0)) {
+        throw new ShopError(502, 'TikTok FBT 库存明细格式有误。');
+      }
+      const key = warehouse + ':' + id;
+      if (rows.has(key)) throw new ShopError(502, 'TikTok FBT 分页返回重复库存，请重新同步。');
+      rows.set(key, { id, warehouse, warehouseName: names.get(warehouse) || warehouse, name: String(row.goods.name || ''),
+        reference: String(row.goods.reference_code || ''), total, available, transit });
+    }
+    pageToken = page.next_page_token;
+  } while (pageToken);
+  if (count !== expected) throw new ShopError(502, 'TikTok FBT 库存分页记录数不完整。');
+  return { state: 'ready', updatedAt: new Date().toISOString(), rows: [...rows.values()] };
+}
+
+function productMoney(value) {
+  const raw=value?.amount;
+  const amount=typeof raw==='number'||(typeof raw==='string'&&/^-?\d+(\.\d+)?$/.test(raw)) ? Number(raw) : NaN;
+  return Number.isFinite(amount) && /^[A-Z]{3}$/.test(value?.currency||'') ? {amount,symbol:value.currency} : null;
+}
+
+async function productFunnel(config, token, shop, start, end, fullMetrics = false) {
+  const rows = [], pageTokens = new Set(), ids = new Set();
+  let cursor, latestDate;
+  do {
+    if (pageTokens.has(cursor) || pageTokens.size >= 50) throw new ShopError(502, '商品流量报表未能完整分页。');
+    pageTokens.add(cursor);
+    const query = { shop_cipher:shop.cipher,start_date_ge:start,end_date_lt:end,currency:'LOCAL',page_size:100,
+      ...(cursor ? {page_token:cursor} : {}) };
+    const data = await providerRequest(...signedRequest(config,token,'/analytics/202605/shop_products/performance',query),'读取商品链接流量');
+    if (!Array.isArray(data.products) && data.total_count !== 0) throw new ShopError(502,'商品流量报表格式有误。');
+    const available = /^\d{4}-\d{2}-\d{2}$/.test(data.latest_available_date || '') ? data.latest_available_date : null;
+    latestDate = latestDate === undefined ? available : latestDate && available ? [latestDate,available].sort()[0] : null;
+    for (const product of data.products || []) {
+      if (typeof product.id !== 'string' || !/^\d{5,30}$/.test(product.id) || ids.has(product.id)) {
+        throw new ShopError(502,'商品流量报表的商品 ID 重复或格式有误。');
+      }
+      ids.add(product.id);
+      const metrics = product.total_performance;
+      if (fullMetrics) {
+        const title=[product.title,product.product_title,product.name].find(text=>typeof text==='string'&&text.trim())||'';
+        rows.push({id:product.id,title,
+          metrics:{
+            gmv:productMoney(metrics?.gmv),
+            merchantLive:productMoney(product.seller_live_performance?.attributed_gmv),
+            merchantVideo:productMoney(product.seller_video_performance?.attributed_gmv),
+            creator:productMoney(product.affiliate_total_performance?.attributed_gmv),
+            affiliateVideo:productMoney(product.affiliate_video_performance?.attributed_video_gmv),
+            productCard:productMoney(product.seller_product_card_performance?.attributed_gmv),
+            orders:metricValue(metrics?.orders),skuOrders:metricValue(metrics?.sku_orders),units:metricValue(metrics?.items_sold),
+          }});
+        continue;
+      }
+      rows.push({id:product.id,impressions:metricValue(metrics?.product_impressions),clicks:metricValue(metrics?.product_clicks),
+        carts:metricValue(metrics?.add_cart_count),conversion:metricValue(metrics?.click_order_rate),
+        units:metricValue(metrics?.items_sold),gmv:metricValue(metrics?.gmv?.amount),
+        currency:/^[A-Z]{3}$/.test(metrics?.gmv?.currency || '') ? metrics.gmv.currency : null});
+    }
+    cursor = data.next_page_token;
+  } while (cursor);
+  return {latestDate, rows};
+}
+
 export function createShopHandler(port, sendJson, readJson) {
   const localOrigin = 'http://localhost:' + port;
   const requests = new Map();
   const reports = new Map();
   const trafficReports = new Map();
+  let fbtInventoryRequest;
+  const funnelRequests = new Map();
+  const productDayRequests = new Map();
+
+  function productDay(config, token, namespace, shop, date, fullMetrics = false, last = date) {
+    const cache = (fullMetrics?'shop-product-metrics-day:v1:':'shop-product-day:v1:')+namespace+':'+shop.id;
+    const period = date===last?date:date+':'+last;
+    const saved = readStoredReport(cache,period);
+    if (saved) return saved;
+    const key = cache+':'+period;
+    if (!productDayRequests.has(key)) {
+      const work = productFunnel(config,token,shop,date,shiftReportDay(last,1),fullMetrics).then(day=>{
+        if (day.latestDate>=last) storeReport(cache,period,day);
+        return day;
+      }).finally(()=>productDayRequests.delete(key));
+      productDayRequests.set(key,work);
+    }
+    return productDayRequests.get(key);
+  }
   const rejectedOrders = new Map();
   let pendingMutation = Promise.resolve();
 
@@ -396,7 +522,7 @@ export function createShopHandler(port, sendJson, readJson) {
       if (localOnly && (!isLocal || request.headers.host !== 'localhost:' + port)) {
         throw new ShopError(404, '此操作仅在看板服务器本机开放。');
       }
-      if (!localOnly && !['status', 'summary', 'traffic'].includes(path)) throw new ShopError(404, '接口不存在。');
+      if (!localOnly && !['status','summary','traffic','fbt-inventory','traffic-trend','product-funnel','cart-trend','product-trend','product-performance','product-performance-trend','shop-sales-trend','product-history'].includes(path)) throw new ShopError(404, '接口不存在。');
       const method = posts ? 'POST' : 'GET';
       if (request.method !== method) {
         response.setHeader('Allow', method);
@@ -557,14 +683,50 @@ export function createShopHandler(port, sendJson, readJson) {
         return;
       }
 
+      if (path === 'fbt-inventory') {
+        const connection = await readConnection();
+        const grant = connection.grants[aestheticsMarket];
+        const current = connection.tokens[grant];
+        if (!connection.config || !current) { sendJson(response, 200, { state: 'pending' }); return; }
+        const namespace = [connection.config.key, aestheticsMarket, grant].join(':');
+        const cacheKey = 'fbt-inventory:v1:' + namespace;
+        const stored = readStoredReport(cacheKey, 'latest');
+        if (url.searchParams.get('refresh') !== '1') { sendJson(response, 200, stored ?? { state: 'empty' }); return; }
+        if (current.scopes && !current.scopes.includes(fbtScope)) { sendJson(response, 200, { state: 'missing-scope' }); return; }
+        if (stored && Date.now() - Date.parse(stored.updatedAt) < 60_000) { sendJson(response, 200, stored); return; }
+        if (!fbtInventoryRequest || fbtInventoryRequest.namespace !== namespace) {
+          const entry = { namespace };
+          entry.result = (async () => {
+            const { config, token } = await authorizedConnection(aestheticsMarket, undefined, namespace);
+            const [shop] = shopsForMarket(await getShops(config, token), aestheticsMarket);
+            if (!shop) throw new ShopError(403, '当前授权未返回美国美学店。');
+            let snapshot;
+            for (let attempt = 0; attempt < 2; attempt++) {
+              try { snapshot = await readFbtInventory(config, token, shop); break; }
+              catch (error) {
+                if (attempt || !/分页.*(变动|重复|不完整)/.test(error.message)) throw error;
+              }
+            }
+            storeReport(cacheKey, 'latest', snapshot);
+            return snapshot;
+          })().finally(() => { if (fbtInventoryRequest === entry) fbtInventoryRequest = undefined; });
+          fbtInventoryRequest = entry;
+        }
+        sendJson(response, 200, await fbtInventoryRequest.result);
+        return;
+      }
+
       const market = marketCode(url.searchParams.get('market'));
       const [marketName, timeZone] = markets[market];
-      const first = url.searchParams.get('start') || '';
+      const requestedStart = url.searchParams.get('start') || '';
+      let first = requestedStart;
       const last = url.searchParams.get('end') || '';
       dateBoundary(first, timeZone);
       dateBoundary(last, timeZone);
-      if (first > last || (Date.parse(last) - Date.parse(first)) / dayMs >= 92) {
-        throw new ShopError(400, '结束日期须晚于或等于开始日期，每次最多查询 92 天。');
+      const extended = extendedAnalytics.has(path);
+      const maxDays = extended ? maxAnalyticsDays : 92;
+      if (first > last || (Date.parse(last) - Date.parse(first)) / dayMs >= maxDays) {
+        throw new ShopError(400, '结束日期须晚于或等于开始日期，每次最多查询 '+maxDays+' 天。');
       }
       const connection = await readConnection();
       const grant = connection.grants[market];
@@ -572,6 +734,150 @@ export function createShopHandler(port, sendJson, readJson) {
       const namespace = [connection.config.key, market, grant].join(':');
       const key = [namespace, first, last].join(':');
       const today = dateFormats.get(timeZone).format(new Date());
+      if (path==='product-history'&&last>=today) throw new ShopError(400,'历史成交仅查询店铺已结束的当地日期。');
+      if (['traffic-trend','product-funnel','cart-trend','product-trend','product-performance','product-performance-trend','shop-sales-trend'].includes(path)) {
+        const productSummary=path==='product-funnel'||path==='product-performance';
+        const productSales = path==='product-performance-trend';
+        const shopSales = path==='shop-sales-trend';
+        const drill = path==='product-trend'||productSales;
+        const productId = drill ? url.searchParams.get('product') : null;
+        const shopId = drill ? url.searchParams.get('shop') : null;
+        if (drill && (!/^\d{5,30}$/.test(productId) || !/^\d{5,30}$/.test(shopId))) {
+          throw new ShopError(400,'请选择有效的店铺和商品链接。');
+        }
+        const end = last < today ? last : shiftReportDay(today,-1);
+        const scopedToken = connection.tokens[grant];
+        if (scopedToken?.scopes && !scopedToken.scopes.includes(analyticsScope)) {
+          sendJson(response,200,{state:'missing-scope',shops:[]}); return;
+        }
+        if (first > end) { sendJson(response,200,{state:'no-complete-day',shops:[]}); return; }
+        if (!extended && Date.parse(end)-Date.parse(first)>=60*dayMs) throw new ShopError(400,'流量报表每次最多查询 60 个完整自然日。');
+
+        const cache = 'shop-funnel:v1:'+namespace+':'+path+(drill?':'+shopId+':'+productId:'');
+        const loadCache = period => {
+          const saved=readStoredReport(cache,period);
+          return saved && {...saved,requestedStart,source:'local'};
+        };
+        const saved = loadCache(first+':'+end);
+        if (saved) { sendJson(response,200,saved); return; }
+        if (extended) {
+          // The live endpoint applies its lookback in the store's local calendar.
+          const earliest = shiftReportDay(today,shopSales?-364:-179);
+          if (first<earliest) first=earliest;
+          if (first>end) {
+            sendJson(response,200,{state:'outside-lookback',earliest,requestedStart,end,shops:[]}); return;
+          }
+        }
+        const period = first+':'+end;
+        const cached = first!==requestedStart && loadCache(period);
+        if (cached) { sendJson(response,200,cached); return; }
+        const requestKey = cache+':'+period;
+        if (!funnelRequests.has(requestKey)) {
+          if (funnelRequests.size>=15) throw new ShopError(429,'正在读取其他流量报表，请稍后重试。');
+          const work = (async () => {
+            const {config,token} = await authorizedConnection(market,undefined,namespace);
+            if (token.scopes && !token.scopes.includes(analyticsScope)) return {state:'missing-scope',shops:[]};
+            const shops = shopsForMarket(await getShops(config,token),market).filter(shop=>!drill || String(shop.id)===shopId);
+            if (!shops.length) throw new ShopError(403,'当前授权未返回该店铺。');
+            const endExclusive = shiftReportDay(end,1);
+            const buckets=[];
+            if (productSales && Date.parse(end)-Date.parse(first)>=60*dayMs) {
+              for (let start=first;start<=end;) {
+                const monthEnd=shiftReportDay(shiftReportDay(start.slice(0,8)+'01',32).slice(0,8)+'01',-1);
+                const last=[monthEnd,end].sort()[0];
+                buckets.push({start,end:last});
+                start=shiftReportDay(last,1);
+              }
+            }
+            const results = await Promise.all(shops.map(async shop => {
+              const info = {shop:String(shop.name||marketName),id:String(shop.id),region:shop.region};
+              if (productSummary) return {...info,...await productFunnel(config,token,shop,first,endExclusive,path==='product-performance')};
+
+              if (path==='cart-trend' || drill) {
+                if (buckets.length) {
+                  const rows=[];
+                  for (const span of buckets) {
+                    const summary=await productDay(config,token,namespace,shop,span.start,true,span.end);
+                    const product=summary.rows.find(row=>row.id===productId);
+                    if (summary.latestDate>=span.end) rows.push({date:span.start,product});
+                  }
+                  return {...info,latestDate:rows.length===buckets.length?end:null,coveredDays:rows.length,
+                    rows:rows.filter(row=>row.product).map(({date,product})=>({date,...product}))};
+                }
+                const rows = [], dates = [];
+                for (let date=first;date<=end;date=shiftReportDay(date,1)) dates.push(date);
+                const dayCache = cache+':daily:'+shop.id;
+                for (let index=0;index<dates.length;index+=3) {
+                  const chunk = await Promise.all(dates.slice(index,index+3).map(async date => {
+                    if (drill) {
+                      const day = await productDay(config,token,namespace,shop,date,productSales);
+                      const complete = day.latestDate>=date;
+                      const product = complete ? day.rows.find(row=>row.id===productId) : undefined;
+                      return {date,complete,product};
+                    }
+                    const stored = readStoredReport(dayCache,date);
+                    if (stored) return stored;
+                    const {rows,latestDate} = await productDay(config,token,namespace,shop,date);
+                    const complete = Boolean(latestDate && latestDate>=date);
+                    const carts = complete && rows.every(row=>row.carts!==null) ? rows.reduce((sum,row)=>sum+row.carts,0) : null;
+                    const point = {date,carts,complete};
+                    if (complete && carts!==null) storeReport(dayCache,date,point);
+                    return point;
+                  }));
+                  rows.push(...chunk);
+                }
+                if (drill) return {...info,latestDate:rows.findLast(row=>row.complete)?.date || null,
+                  coveredDays:rows.filter(row=>row.complete).length,
+                  coveredDates:rows.filter(row=>row.complete).map(row=>row.date),
+                  rows:rows.filter(row=>row.product).map(({date,product})=>({date,...product}))};
+                return {...info,latestDate:rows.findLast(row=>row.complete)?.date || null,rows};
+              }
+
+              const query = {shop_cipher:shop.cipher,start_date_ge:first,end_date_lt:endExclusive,granularity:'1D',currency:'LOCAL'};
+              const data = await providerRequest(...signedRequest(config,token,'/analytics/202609/shop/performance',query),'读取店铺流量趋势');
+              const latestDate = /^\d{4}-\d{2}-\d{2}$/.test(data.latest_available_date||'') ? data.latest_available_date : null;
+              const rows = (data.performance?.intervals||[]).filter(interval=>/^\d{4}-\d{2}-\d{2}$/.test(interval.start_date||'') &&
+                interval.start_date>=first && interval.start_date<=end && (!latestDate || interval.start_date<=latestDate)).map(interval=>{
+                if (shopSales) {
+                  const sales=interval.sales;
+                  return {date:interval.start_date,metrics:{
+                    gmv:productMoney(sales?.gmv),orders:metricValue(sales?.orders_count),
+                    skuOrders:metricValue(sales?.sku_orders_count),units:metricValue(sales?.items_sold),
+                    merchantLive:productMoney(sales?.seller_live_attributed_gmv),
+                    merchantVideo:productMoney(sales?.seller_video_attributed_gmv),
+                    affiliateVideo:productMoney(sales?.creator_video_attributed_gmv),
+                    productCard:productMoney(interval.breakdowns?.seller_product_card_gmv),
+                  }};
+                }
+                return {date:interval.start_date,impressions:metricValue(interval.traffic?.product_impressions),
+                  clicks:metricValue(interval.traffic?.product_clicks),conversion:metricValue(interval.traffic?.avg_conversation_rate)};
+              });
+              return {...info,latestDate,rows};
+            }));
+            if (productSummary) {
+              const wanted = new Set(results.flatMap(shop=>shop.rows.map(row=>row.id)));
+              const titles = new Map();
+              for (const item of readOrderProductTitles()) if (wanted.has(item.id) && !titles.has(item.id)) titles.set(item.id,item.title);
+              for (const shop of results) for (const row of shop.rows) row.title = row.title || titles.get(row.id) || '';
+            }
+            const report = {state:'ready',start:first,end,shops:results,source:'live',...(buckets.length?{buckets}:{})};
+            const days = buckets.length || (Date.parse(end)-Date.parse(first))/dayMs+1;
+            if (results.every(shop=>shop.latestDate>=end && (drill ? shop.coveredDays===days : productSummary||
+                new Set(shop.rows.filter(row=>path!=='cart-trend'||row.carts!==null).map(row=>row.date)).size===days))) {
+              storeReport(cache,period,report);
+            }
+            return report;
+          })().finally(()=>funnelRequests.delete(requestKey));
+          funnelRequests.set(requestKey,work);
+        }
+        try {
+          sendJson(response,200,{...await funnelRequests.get(requestKey),requestedStart});
+        } catch (error) {
+          if (!extended || !error.analyticsLookback) throw error;
+          sendJson(response,200,{state:'outside-lookback',requestedStart,end,shops:[]});
+        }
+        return;
+      }
       if (path === 'traffic') {
         const endDate = last < today ? new Date(Date.parse(last) + dayMs).toISOString().slice(0, 10) : today;
         const period = first + ':' + endDate;
@@ -692,6 +998,10 @@ export function createShopHandler(port, sendJson, readJson) {
         reports.set(ordersKey, entry);
       }
       const { catalogs, ...report } = await reports.get(ordersKey).result;
+      if (path==='product-history') {
+        sendJson(response,200,{state:'ready',start:first,end:last,shops:historicalProductRows(catalogs)});
+        return;
+      }
       sendJson(response, 200, url.searchParams.get('products') === '1' ? { ...report, catalogs } : report);
     } catch (error) {
       const status = error instanceof ShopError ? error.status : 500;

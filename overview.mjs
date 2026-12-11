@@ -7,6 +7,16 @@ const formatTime = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai', dateStyle: 'short', timeStyle: 'short',
 });
 const text = (element, value) => { element.textContent = value; };
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function flashText(element, value) {
+  const next = String(value ?? '');
+  if (element.textContent === next) return;
+  element.textContent = next;
+  if (reducedMotion() || next === '—') return;
+  element.classList.remove('value-updated');
+  void element.offsetWidth;
+  element.classList.add('value-updated');
+}
 const daysIn = (start, end) => Array.from({ length: Math.round((Date.parse(end) - Date.parse(start)) / dayMs) + 1 },
   (_, i) => new Date(Date.parse(start) + i * dayMs).toISOString().slice(0, 10));
 
@@ -71,7 +81,7 @@ function pathSegment(ctx, points) {
 }
 
 function renderPlot(canvas,state) {
-  const {dates,format,unit,integer,lines,active,tooltip,announcement}=state;
+  const {dates,format,unit,integer,lines,active,tooltip,announcement,axisFormat}=state;
   const width=canvas.clientWidth, height=canvas.clientHeight;
   if (!width || !height) return;
   const ratio=Math.min(window.devicePixelRatio || 1,3);
@@ -93,7 +103,7 @@ function renderPlot(canvas,state) {
     return;
   }
   const {min,max,ticks}=axisScale(numbers,integer);
-  const labels=ticks.map(value=>compact.format(value));
+  const labels=ticks.map(value=>axisFormat?axisFormat(value):compact.format(value));
   const left=Math.max(36,...labels.map(label=>ctx.measureText(label).width+14));
   const right=Math.max(left+1,width-16), top=38, bottom=height-35;
   const x=index=>dates.length===1?(left+right)/2:left+index*(right-left)/(dates.length-1);
@@ -112,6 +122,13 @@ function renderPlot(canvas,state) {
   for (let i=0;i<tickCount;i++) {
     const index=Math.round(i*(dates.length-1)/Math.max(1,tickCount-1));
     ctx.fillText(dates[index].slice(5),clamp(x(index),22,width-22),height-11);
+  }
+  const progress = clamp(state.progress ?? 1, 0, 1);
+  ctx.save();
+  if (progress < 1) {
+    ctx.beginPath();
+    ctx.rect(left - 8, top - 16, (right - left + 16) * progress, bottom - top + 28);
+    ctx.clip();
   }
   ctx.lineJoin=ctx.lineCap='round';
   for (const line of lines) {
@@ -140,29 +157,40 @@ function renderPlot(canvas,state) {
       ctx.stroke();
       if (dates.length<=14 || segment.length===1) {
         ctx.fillStyle=stroke;
-        for (const point of segment) { ctx.beginPath();ctx.arc(point.x,point.y,2.6,0,Math.PI*2);ctx.fill(); }
+        for (const point of segment) { ctx.beginPath();ctx.arc(point.x,point.y,2.8,0,Math.PI*2);ctx.fill(); }
       }
     }
   }
+  ctx.restore();
   ctx.setLineDash([]);
-  if (active==null || !dates[active]) { tooltip.hidden=true; return; }
+  if (active==null || !dates[active] || progress < 0.85) { tooltip.hidden=true; return; }
   const cursor=x(active);
   ctx.strokeStyle=color('--line-strong');ctx.lineWidth=1;ctx.setLineDash([3,4]);
   ctx.beginPath();ctx.moveTo(cursor,top);ctx.lineTo(cursor,bottom);ctx.stroke();ctx.setLineDash([]);
   const entries=lines.slice().reverse().map(line=>{
     const value=line.values[active];
+    const seriesColor=color(line.color);
     if (Number.isFinite(value)) {
-      ctx.beginPath();ctx.arc(cursor,y(value),4.5,0,Math.PI*2);
-      ctx.fillStyle=color(line.color);ctx.fill();
-      ctx.lineWidth=2;ctx.strokeStyle=color('--surface');ctx.stroke();
+      ctx.save();
+      ctx.beginPath();ctx.arc(cursor,y(value),9.5,0,Math.PI*2);
+      ctx.fillStyle=seriesColor;ctx.globalAlpha=0.2;ctx.fill();
+      ctx.restore();
+      ctx.beginPath();ctx.arc(cursor,y(value),4.6,0,Math.PI*2);
+      ctx.fillStyle=seriesColor;ctx.fill();
+      ctx.lineWidth=2.2;ctx.strokeStyle=color('--surface');ctx.stroke();
     }
-    return [line.label,Number.isFinite(value)?format(value):'—',line.dates?.[active]];
+    const displayed=line.format ? line.format(value,active) : Number.isFinite(value)?format(value):'—';
+    return [line.label,displayed,line.dates?.[active],seriesColor];
   });
   const heading=document.createElement('strong');
   text(heading,dates[active]);
-  tooltip.replaceChildren(heading,...entries.map(([label,value,date])=>{
+  tooltip.replaceChildren(heading,...entries.map(([label,value,date,seriesColor])=>{
     const detail=document.createElement('span');
-    text(detail,label+' '+value+(date?' · '+date:''));
+    detail.className='tt-row';
+    const dot=document.createElement('span');
+    dot.className='tt-dot';
+    dot.style.background=seriesColor;
+    detail.append(dot, document.createTextNode(label+' '+value+(date?' · '+date:'')));
     return detail;
   }));
   tooltip.hidden=false;
@@ -181,7 +209,7 @@ export function plotTrend(canvas,model) {
     announcement.setAttribute('aria-live','polite');
     canvas.setAttribute('aria-description','使用左右方向键查看每日数值，Home 和 End 跳转至起止日期。');
     canvas.after(tooltip,announcement);
-    state={tooltip,announcement,active:null};
+    state={tooltip,announcement,active:null,progress:1,raf:0,dataKey:''};
     trendStates.set(canvas,state);
     const select=index=>{
       if (state.active===index) return;
@@ -195,15 +223,25 @@ export function plotTrend(canvas,model) {
       const fraction=(cursor-bounds.left)/(bounds.right-bounds.left);
       select(clamp(Math.round(fraction*(dates.length-1)),0,dates.length-1));
     };
-    canvas.addEventListener('pointermove',point);
-    canvas.addEventListener('pointerdown',point);
-    canvas.addEventListener('pointerleave',()=>{if(document.activeElement!==canvas)select(null);});
-    canvas.addEventListener('blur',()=>select(null));
+    canvas.addEventListener('pointermove',event=>{ if (event.pointerType!=='touch') point(event); });
+    canvas.addEventListener('pointerdown',event=>{
+      if (event.pointerType==='touch') {
+        state.locked=true;
+        point(event);
+      } else {
+        point(event);
+      }
+    });
+    canvas.addEventListener('pointerleave',()=>{if(!state.locked && document.activeElement!==canvas)select(null);});
+    canvas.addEventListener('blur',()=>{ state.locked=false; select(null); });
+    document.addEventListener('pointerdown',event=>{
+      if (state.locked && event.target!==canvas) { state.locked=false; select(null); }
+    });
     canvas.addEventListener('keydown',event=>{
       if (!state.bounds) return;
       const end=state.dates.length-1;
       const target={ArrowLeft:(state.active??end)-1,ArrowRight:(state.active??-1)+1,Home:0,End:end};
-      if (event.key==='Escape') {select(null);return;}
+      if (event.key==='Escape') {state.locked=false;select(null);return;}
       if (!Object.hasOwn(target,event.key)) return;
       event.preventDefault();
       select(clamp(target[event.key],0,end));
@@ -213,7 +251,26 @@ export function plotTrend(canvas,model) {
   Object.assign(state,model);
   const index=model.dates.indexOf(date);
   state.active=index<0?null:index;
-  renderPlot(canvas,state);
+  const hasValues=model.lines.some(line=>line.values.some(Number.isFinite));
+  const nextKey=model.dates.join(',')+'|'+model.unit+'|'+model.lines.map(line=>line.label+':'+line.values.map(v=>v??'').join(',')).join(';');
+  const shouldAnimate=!reducedMotion() && hasValues && nextKey!==state.dataKey && canvas.clientWidth>0;
+  state.dataKey=nextKey;
+  if (shouldAnimate) {
+    if (state.raf) cancelAnimationFrame(state.raf);
+    const started=performance.now(), duration=260;
+    const step=now=>{
+      const t=clamp((now-started)/duration,0,1);
+      state.progress=1-(1-t)**3;
+      renderPlot(canvas,state);
+      if (t<1) state.raf=requestAnimationFrame(step);
+      else state.raf=0;
+    };
+    state.progress=0;
+    state.raf=requestAnimationFrame(step);
+  } else {
+    if (!state.raf) state.progress=1;
+    renderPlot(canvas,state);
+  }
 }
 
 function chart(canvas,dates,values,asMoney,baseline=[],previousDates=[]) {
@@ -289,17 +346,24 @@ export function createOverview({ openShop, openAds }) {
       return found.length ? currency(found.reduce((sum,row) => sum + row.spend, 0), 'USD') : '—';
     };
     const coverage = results.length ? ready.length + ' / ' + results.length + ' 家店铺已读取' : '正在检查店铺';
-    text(el('home-paid'), ready.length ? count.format(sums.paid) : '—');
+    flashText(el('home-paid'), ready.length ? count.format(sums.paid) : '—');
     const amount = el('home-amount');
     amount.classList.toggle('multicurrency', amounts.length>1);
+    const amountKey = amounts.map(([code,cents]) => code + ':' + cents).join('|');
     amount.replaceChildren(...amounts.map(([code,cents]) => {
       const value = document.createElement('span');
       text(value,currency(cents/100,code));
       return value;
     }));
     if (!amounts.length) text(amount, '—');
-    text(el('home-gmv'), spend('gmv'));
-    text(el('home-standard'), spend('standard'));
+    else if (amount.dataset.key !== amountKey && !reducedMotion()) {
+      amount.classList.remove('value-updated');
+      void amount.offsetWidth;
+      amount.classList.add('value-updated');
+    }
+    amount.dataset.key = amountKey;
+    flashText(el('home-gmv'), spend('gmv'));
+    flashText(el('home-standard'), spend('standard'));
     text(el('home-order-caption'), coverage);
     text(el('home-amount-caption'), sums.missing ? sums.missing + ' 笔缺少金额或币种' : '按原币种展示 · 未扣退款');
     text(el('home-shop-health'), coverage);
@@ -328,6 +392,23 @@ export function createOverview({ openShop, openAds }) {
     text(el('home-ad-note'), snapshot.asOf && days.length
       ? days[0] + ' 至 ' + days.at(-1) + ' · 北京时间 ' + formatTime.format(new Date(snapshot.asOf))
       : '暂无广告数据日期');
+    const gapsBox = el('home-coverage-gaps');
+    const gapsList = el('home-coverage-gaps-list');
+    const gapsSummary = el('home-coverage-gaps-summary');
+    if (gapsBox && gapsList) {
+      const gapNotes = [];
+      for (const item of results) {
+        if (item.state === 'error') gapNotes.push(item.market.name + '：读取失败（' + (item.error || '请稍后重试') + '）');
+        else if (item.state === 'pending') gapNotes.push(item.market.name + '：店铺待授权');
+        else if (item.state === 'outside') gapNotes.push(item.market.name + '：所选区间超出当地可用日期');
+        else if (item.state === 'ready' && item.end < end) gapNotes.push(item.market.name + '：当地时间覆盖至 ' + item.end + '（晚于所选结束日的前段未满）');
+      }
+      gapsBox.hidden = !gapNotes.length;
+      if (gapNotes.length) {
+        if (gapsSummary) text(gapsSummary, gapNotes.length + ' 项覆盖提醒，展开查看日期与站点');
+        gapsList.replaceChildren(...gapNotes.map(note => { const li = document.createElement('li'); text(li, note); return li; }));
+      }
+    }
     const marketRows = document.createDocumentFragment();
     if (!results.length) {
       const tr = document.createElement('tr');
@@ -416,7 +497,11 @@ export function createOverview({ openShop, openAds }) {
     }
     renderTrend();
   });
-  new ResizeObserver(renderTrend).observe(el('home-trend'));
+  let homeResizeRaf = 0;
+  new ResizeObserver(() => {
+    if (homeResizeRaf || !el('home-trend').clientWidth) return;
+    homeResizeRaf = requestAnimationFrame(() => { homeResizeRaf = 0; renderTrend(); });
+  }).observe(el('home-trend'));
   function exportMarkets() {
     if (!results.length) return false;
     const rows = [['站点','开始日期','结束日期','状态','订单','付款订单','取消订单','币种','付款金额']];
@@ -538,9 +623,9 @@ export function createAnalysis({ openShop, openAccount }) {
     const beforeRows = comparable.flatMap(item => item.before.rows);
     const now = totals(nowRows), before = totals(beforeRows);
     const rate = cancellation(now), oldRate = cancellation(before);
-    text(el('paid'), comparable.length ? count.format(now.paid) : '—');
+    flashText(el('paid'), comparable.length ? count.format(now.paid) : '—');
     text(el('paid-note'), comparable.length ? '较上期 ' + change(now.paid,before.paid) + ' · ' + comparable.length + ' 站' : '等待两期都有订单报表的站点');
-    text(el('cancel'), valueText(rate,percent.format));
+    flashText(el('cancel'), valueText(rate,percent.format));
     text(el('cancel-note'), oldRate == null ? '取消订单 ÷ 订单总量' : '上期 ' + percent.format(oldRate));
     const coverage = comparable.length + ' / ' + results.length + ' 站可对比';
     text(el('shop-period'), problem || (loading && !results.length ? '正在检查店铺状态…'
@@ -593,10 +678,10 @@ export function createAnalysis({ openShop, openAccount }) {
     const shopRows = renderShop();
     const ad = adComparison(current);
     const { pairs, totalPairs, current:now, previous:before, outcomeLabel, efficiencyLabel, efficiency, efficiencyText } = ad;
-    text(el('spend'), pairs ? usd(now.spend) : '—');
+    flashText(el('spend'), pairs ? usd(now.spend) : '—');
     text(el('spend-note'), pairs ? '较上期 ' + change(now.spend,before.spend) + ' · USD' : '暂无可配对花费');
     text(el('efficiency-label'),efficiencyLabel);
-    text(el('efficiency'),pairs ? valueText(efficiency(now),efficiencyText) : '—');
+    flashText(el('efficiency'),pairs ? valueText(efficiency(now),efficiencyText) : '—');
     text(el('efficiency-note'),pairs ? '上期 ' + valueText(efficiency(before),efficiencyText) : '暂无可配对记录');
     text(el('ad-outcome'),'本期' + outcomeLabel);
     text(el('ad-efficiency'),'本期' + efficiencyLabel);
@@ -660,7 +745,11 @@ export function createAnalysis({ openShop, openAccount }) {
     })();
   }
   filter.onchange = () => { selectedMarket = filter.value; show(current); };
-  new ResizeObserver(drawTrend).observe(el('trend'));
+  let analysisResizeRaf = 0;
+  new ResizeObserver(() => {
+    if (analysisResizeRaf || !el('trend').clientWidth) return;
+    analysisResizeRaf = requestAnimationFrame(() => { analysisResizeRaf = 0; drawTrend(); });
+  }).observe(el('trend'));
 
   return {
     show,

@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SUNLU STORE FBT库存库龄看板 V1.6 · Goods ID对照</title>
+  <script data-fbt-sheetjs src="/vendor/sheetjs-0.20.3.min.js"></script>
+  <style>
+    :root{--ink:#172033;--muted:#697386;--line:#e7eaf0;--bg:#f5f7fb;--card:#fff;--blue:#2864dc;--red:#c93838;--orange:#d97706;--green:#16845b;--purple:#7653c7}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+    .wrap{max-width:1500px;margin:auto;padding:24px}.top{display:flex;gap:18px;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{font-size:24px;margin:0 0 4px}.sub{color:var(--muted)} button,.upload{border:0;border-radius:9px;padding:10px 16px;font-weight:700;cursor:pointer}
+    .upload{background:var(--blue);color:white;display:inline-block}input[type=file]{display:none}button{background:#eef2fb;color:#244988}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px;box-shadow:0 2px 8px #1720330a}
+    .notice{margin-bottom:14px;color:#744b00;background:#fff8e8;border-color:#f3dfab}.notice strong{color:#5e3d00}
+    .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px}.kpi .label{color:var(--muted);font-size:12px}.kpi .value{font-size:26px;font-weight:800;margin:3px 0}.kpi .foot{font-size:12px;color:var(--muted)}
+    .red{color:var(--red)}.orange{color:var(--orange)}.green{color:var(--green)}.purple{color:var(--purple)}
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;margin-bottom:14px}h2{font-size:16px;margin:0 0 12px}
+    .chartgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}.donutcard{min-height:310px}.donutwrap{display:flex;align-items:center;justify-content:center;margin:6px 0 14px}.donut{width:156px;height:156px;border-radius:50%;position:relative;background:#e9edf4}.donut:after{content:"";position:absolute;inset:29px;background:#fff;border-radius:50%}.donutcenter{position:absolute;inset:0;display:flex;z-index:1;align-items:center;justify-content:center;flex-direction:column;font-weight:800;font-size:20px}.donutcenter small{font-size:11px;color:var(--muted);font-weight:500}.legend{display:grid;gap:5px}.legendrow{display:grid;grid-template-columns:10px 1fr auto auto;gap:6px;align-items:center;font-size:11px}.dot{width:8px;height:8px;border-radius:50%}.legendrow .lp{color:var(--muted);min-width:42px;text-align:right}
+    .topgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}.rankhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.rankhead h2{margin:0}.rankbuttons{display:flex;gap:5px}.rankbuttons button{font-size:11px;padding:6px 9px;border:1px solid #d8dde8;background:#fff;color:#536077}.rankbuttons button.active{background:#2864dc;color:#fff;border-color:#2864dc}.toplist{display:grid;gap:8px;max-height:500px;overflow:auto;padding-right:5px}.toprow{display:grid;grid-template-columns:minmax(150px,1fr) 1.2fr 80px;gap:9px;align-items:center}.topname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.minibar{height:10px;background:#edf0f5;border-radius:6px;overflow:hidden}.minifill{height:100%;background:linear-gradient(90deg,#dc6b55,#9f3455);border-radius:6px}.topval{text-align:right;font-weight:700;font-size:12px}
+    .comparehead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.comparekpis{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:12px 0}.ckpi{background:#f7f9fc;border-radius:8px;padding:10px}.ckpi span{display:block;color:var(--muted);font-size:11px}.ckpi b{font-size:19px}.fast{color:#16845b}.slow{color:#d97706}.increase{color:#c93838}.compareempty{padding:25px;text-align:center;color:var(--muted);background:#f8fafd;border-radius:9px}.comparetable{max-height:540px}.comparetable table{min-width:1100px}.comparetable th:nth-child(-n+5),.comparetable td:nth-child(-n+5){text-align:left}
+    .comparecontrols{display:grid;gap:8px;margin:12px 0}.controlrow{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.controlrow>span{font-size:12px;color:var(--muted);min-width:62px}.comparebtn{font-size:11px;padding:6px 10px;border:1px solid #d8dde8;background:#fff;color:#536077;border-radius:99px}.comparebtn.active{background:#2864dc;border-color:#2864dc;color:#fff}.compareviz{display:grid;grid-template-columns:330px 1fr;gap:12px;margin:12px 0}.comparechart{border:1px solid var(--line);border-radius:10px;padding:12px}.consumechart{max-height:340px;overflow:auto;display:grid;gap:7px}.consumerow{display:grid;grid-template-columns:minmax(145px,1fr) 1.5fr 74px;gap:8px;align-items:center}.consumename{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.consumefill{height:11px;background:linear-gradient(90deg,#42a77a,#16845b);border-radius:7px}.consumetrack{height:11px;background:#edf1f4;border-radius:7px;overflow:hidden}.consumeval{text-align:right;font-size:11px;font-weight:700}
+    .categorygrid{display:grid;grid-template-columns:360px 1fr;gap:14px;margin-bottom:14px}.categorytable{max-height:520px}.categorytable table{min-width:800px}.categorytable th:first-child,.categorytable td:first-child{text-align:left}.method{font-size:12px;color:var(--muted);margin-top:8px;padding:8px 10px;background:#f7f9fc;border-radius:7px}
+    .sheetnav{display:flex;gap:8px;margin:0 0 14px;padding:6px;background:#e9eef7;border-radius:11px;width:max-content}.sheetbtn{background:transparent;color:#5b6678;padding:9px 16px}.sheetbtn.active{background:#fff;color:#2864dc;box-shadow:0 2px 7px #17203318}.sheetpage.hidden,.sheet1.hidden{display:none!important}
+    .bars{display:grid;gap:9px}.barrow{display:grid;grid-template-columns:100px 1fr 85px;gap:10px;align-items:center}.track{height:14px;background:#eef1f6;border-radius:8px;overflow:hidden}.fill{height:100%;border-radius:8px}
+    .actions{display:grid;gap:9px}.act{padding:10px 12px;border-left:4px solid var(--blue);background:#f8faff;border-radius:7px}.act b{display:block}
+    .section{margin-top:14px}.sectionhead{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}.filters{display:flex;gap:7px;flex-wrap:wrap}
+    .agefilters{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}.agebtn{border:1px solid #d8dde8;background:#fff;color:#536077;padding:7px 11px;border-radius:99px;font-size:12px}.agebtn:hover{border-color:#8aa7e8;color:#2864dc}.agebtn.active{background:#2864dc;border-color:#2864dc;color:#fff}
+    .dropzone{margin-bottom:14px;padding:15px 18px;border:2px dashed #b8c5de;border-radius:12px;background:#f9fbff;text-align:center;color:#536077;transition:.18s}.dropzone b{color:#2864dc}.dropzone.dragging{border-color:#2864dc;background:#eaf1ff;box-shadow:0 0 0 4px #2864dc18;transform:translateY(-1px)}
+    select,input[type=search]{border:1px solid #d8dde8;background:white;border-radius:8px;padding:8px 10px;color:var(--ink)}
+    .tablewrap{overflow:auto;max-height:620px;border:1px solid var(--line);border-radius:9px}table{border-collapse:collapse;width:100%;min-width:1200px;background:white}
+    th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{position:sticky;top:0;background:#f1f4f9;z-index:2;font-size:12px;cursor:pointer}
+    th:nth-child(-n+5),td:nth-child(-n+5){text-align:left}td.name{max-width:330px;overflow:hidden;text-overflow:ellipsis}.tag{font-size:12px;font-weight:700;padding:3px 7px;border-radius:99px}
+    .p1{background:#fdeaea;color:#a52222}.p2{background:#fff0dc;color:#99550a}.p3{background:#ece8fb;color:#6043aa}.p4{background:#e7f6ef;color:#116b4b}
+    .empty{text-align:center;padding:55px;color:var(--muted)}.status{font-size:12px;color:var(--muted);margin-top:7px}.hidden{display:none!important}
+    .replenish-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}.replenish-controls label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}.replenish-controls input[type=number]{width:72px;border:1px solid #d8dde8;border-radius:8px;padding:8px}.replenish-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}.replenish-bars{max-height:480px;overflow:auto}.replenish-row{display:grid;grid-template-columns:minmax(130px,220px) 1fr 80px;gap:9px;align-items:center;margin:9px 0;font-size:12px}.replenish-track{height:10px;background:#edf1f7;border-radius:9px;overflow:hidden}.replenish-fill{height:100%;background:linear-gradient(90deg,#2864dc,#5c8eef);border-radius:9px}.rp1{color:#c93838}.rp2{color:#d97706}.rp3{color:#16845b}
+    .sheetnav{max-width:100%;overflow-x:auto;white-space:nowrap}.mapbadge{font-weight:700;background:#f9e8e8;color:#ae2e2e;border-radius:20px;padding:2px 6px;margin-left:2px}.map-table table{min-width:1740px}.map-table th,.map-table td{text-align:left!important;vertical-align:middle}.map-table th{line-height:1.35}.map-table .mapinput{width:165px;border:1px solid #d7dfe9;background:#fff;color:#172033;border-radius:7px;padding:7px 8px;font:inherit;font-size:12px}.map-table .mapname{width:230px}.map-table .mapnote{width:150px}.map-table button{padding:7px 9px;font-size:12px}.map-table .mapaction{display:flex;gap:5px}.map-table td.maporig{white-space:normal;min-width:200px;max-width:350px;overflow-wrap:anywhere;font-size:12px}.map-table .state{display:inline-block;font-size:12px;border-radius:99px;padding:3px 8px;background:#edf3ff;color:#2652a3;font-weight:700}.map-table .state.miss{background:#fff1df;color:#ae6905}.map-table .state.conflict{background:#ffe3e3;color:#ae2e2e}.map-table .state.manual{background:#e7f6ef;color:#116b4b}.map-upload{padding:9px 14px}.mapfootnote{font-size:11px;color:#68758a}
+    @media(max-width:1150px){.chartgrid{grid-template-columns:repeat(2,1fr)}.categorygrid{grid-template-columns:1fr}}@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.grid,.topgrid,.compareviz,.replenish-grid{grid-template-columns:1fr}.comparekpis{grid-template-columns:repeat(2,1fr)}.top{align-items:flex-start;flex-direction:column}}@media(max-width:650px){.chartgrid{grid-template-columns:1fr}}
+  .turntable input{width:110px;border:1px solid #d8dde8;border-radius:6px;padding:7px;font:inherit}.turntable td,.turntable th{text-align:right}.turntable td:first-child,.turntable th:first-child{text-align:left}
+  /* ── SUNLU Unified Dashboard Theme & Filter Polish ── */
+  :root{--ink:#132238;--muted:#52647c;--line:#d7e1ee;--bg:#edf2f8;--card:#ffffff;--blue:#1a4fd0;--red:#b02a49;--orange:#8f5810;--green:#117154;--purple:#5c45b8}
+  body{background:var(--bg);color:var(--ink);font:14px/1.55 "Aptos","Microsoft YaHei UI","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  html.embedded,body.embedded{background:transparent;overflow-y:hidden}
+  body.embedded .wrap{max-width:none;padding:0 0 20px}
+  body.embedded .top{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;box-shadow:0 1px 3px rgba(15,31,56,.04),0 8px 24px -10px rgba(15,31,56,.075)}
+  body.embedded .top h1{font-size:18px;margin:0 0 2px}
+  .card{border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 1px 3px rgba(15,31,56,.04),0 8px 24px -10px rgba(15,31,56,.075);transition:border-color .22s ease,box-shadow .22s ease}
+  .kpi{transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s ease,border-color .22s ease}
+  .kpi:hover{transform:translateY(-2px);border-color:#b4c9f7;box-shadow:0 8px 22px -8px rgba(26,79,208,.14)}
+  .kpi .value{font-family:"Bahnschrift","Aptos","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+  button,.upload{border-radius:9px;min-height:38px;transition:background .15s ease,color .15s ease,border-color .15s ease,transform .15s cubic-bezier(.22,1,.36,1),box-shadow .2s ease}
+  button{background:#f4f7fc;color:var(--ink);border:1px solid var(--line)}
+  button:hover:not(:disabled){background:#eaf1ff;color:#133ea8;border-color:#b4c9f7;transform:translateY(-1px)}
+  button:active:not(:disabled){transform:translateY(0) scale(.98)}
+  .upload{background:linear-gradient(135deg,#2159df,#1441b5);border:1px solid #184ac2;box-shadow:0 3px 10px -2px rgba(26,79,208,.36)}
+  .upload:hover{background:linear-gradient(135deg,#1b4fcc,#11379c);transform:translateY(-1px);box-shadow:0 6px 16px -3px rgba(26,79,208,.44)}
+  .sheetnav{background:#f4f7fc;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;box-shadow:inset 0 1px 2px rgba(15,31,56,.04)}
+  .sheetbtn{border:1px solid transparent;border-radius:8px;min-height:36px;padding:7px 14px;color:var(--muted);background:transparent}
+  .sheetbtn:hover{background:rgba(234,241,255,.7);color:#133ea8;border-color:transparent;transform:none}
+  .sheetbtn.active{background:#fff;color:#133ea8;border-color:#b4c9f7;box-shadow:0 2px 6px rgba(26,79,208,.12)}
+  .sectionhead{flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:14px}
+  .filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;width:100%}
+  .sectionhead .filters{width:auto;flex:1 1 640px;justify-content:flex-start}
+  select,input[type=search],input[type=number]{min-height:39px;height:39px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:#f8faff;color:var(--ink);font:inherit;font-size:.875rem;line-height:1.3;transition:border-color .15s ease,background .15s ease,box-shadow .15s ease}
+  select{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:26px;max-width:100%;min-width:128px;cursor:pointer}
+  input[type=search]{min-width:265px;flex:1 1 265px;max-width:360px}
+  select:hover,input[type=search]:hover,input[type=number]:hover{border-color:#9fb3cc;background:#fff}
+  select:focus,input[type=search]:focus,input[type=number]:focus{border-color:#1a4fd0;background:#fff;box-shadow:0 0 0 3px rgba(26,79,208,.13);outline:none}
+  #rpKpis.comparekpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #turnSkuKpis.comparekpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ckpi{background:#f8faff;border:1px solid var(--line);border-radius:11px;padding:12px 14px;transition:border-color .15s ease,background .15s ease}
+  .ckpi:hover{border-color:#b4c9f7;background:#fff}
+  .ckpi b{font-family:"Bahnschrift","Aptos","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+  .tablewrap{border:1px solid var(--line);border-radius:10px;scrollbar-width:thin;scrollbar-color:#b7c6d9 transparent}
+  th{background:#f4f7fc;color:var(--muted);font-weight:700;box-shadow:inset 0 -1px 0 var(--line);z-index:3}
+  tbody tr{transition:background .14s ease}
+  tbody tr:nth-child(even){background:rgba(247,250,255,.72)}
+  tbody tr:hover{background:#eaf1ff}
+  .agebtn,.comparebtn{min-height:32px;padding:5px 12px;border-radius:99px}
+  .agebtn.active,.comparebtn.active,.rankbuttons button.active{background:linear-gradient(135deg,#2159df,#1441b5);border-color:#184ac2;color:#fff}
+  @media(max-width:1150px){#rpKpis.comparekpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:720px){#rpKpis.comparekpis,#turnSkuKpis.comparekpis{grid-template-columns:repeat(2,minmax(0,1fr))}input[type=search]{min-width:0;width:100%;max-width:none}}
+  </style>
+</head>
+<body><main class="wrap">
+  <div class="top"><div><h1>SUNLU STORE FBT库存库龄看板 V1.6</h1><div class="sub">Goods ID 跨期匹配 · 未匹配商品手动对照 · 库龄与补货分析</div></div>
+    <div class="toolbar"><label class="upload">上传库存表<input id="file" type="file" accept=".xlsx,.xls,.csv"></label><button id="openTurn">库存周转率管理</button><button id="exportFull">导出完整看板（含缓存数据）</button><button id="export">导出重点清理清单 CSV</button></div>
+  </div>
+  <div class="card notice"><strong>预警口径：</strong>模板仅提供“31–60天”汇总桶，没有逐日入库日期。因此看板将该桶中所有库存纳入“未来20天跨60天预警池”；61天以上库存按当前真实库龄桶精确统计，不重复使用“91–180 / 181–365 / 90天以上”等汇总列。</div>
+  <div id="dropzone" class="dropzone">将 Excel 文件直接拖到这里，或点击右上角 <b>上传库存表</b>（支持 .xlsx / .xls / .csv）</div>
+  <div id="empty" class="card empty">请上传 <b>Download Inventory Health V2</b> 同模板文件开始分析。数据仅在当前浏览器本地处理，不上传服务器。</div>
+  <div id="dashboard" class="hidden">
+    <nav class="sheetnav"><button class="sheetbtn active" data-sheet="sheet1">Sheet 1｜库存库龄总览</button><button class="sheetbtn" data-sheet="sheet2">Sheet 2｜库存消耗对比</button><button class="sheetbtn" data-sheet="sheet3">Sheet 3｜月度补货建议</button><button class="sheetbtn" data-sheet="sheet4">Sheet 4｜FBT仓租测算</button><button class="sheetbtn" data-sheet="sheet5">Sheet 5｜Goods ID 对照编辑 <span id="mapBadge" class="mapbadge">0</span></button><button class="sheetbtn" data-sheet="sheet6">Sheet 6｜库存周转率</button></nav>
+    <section class="kpis sheet1">
+      <div class="card kpi"><div class="label">有库存 SKU</div><div id="kSku" class="value"></div><div class="foot">Available Inventory ＞ 0</div></div>
+      <div class="card kpi"><div class="label">可用库存</div><div id="kInv" class="value"></div><div class="foot">单位</div></div>
+      <div class="card kpi"><div class="label">20天预警库存</div><div id="kWarn" class="value orange"></div><div id="kWarnSku" class="foot"></div></div>
+      <div class="card kpi"><div class="label">61天以上库存</div><div id="kOld" class="value red"></div><div id="kOldSku" class="foot"></div></div>
+      <div class="card kpi"><div class="label">61天以上占比</div><div id="kRate" class="value red"></div><div class="foot">占可用库存</div></div>
+      <div class="card kpi"><div class="label">最高优先级</div><div id="kP1" class="value purple"></div><div class="foot">P1 SKU 数</div></div>
+    </section>
+    <section class="grid sheet1">
+      <div class="card"><h2>库龄段库存分布</h2><div id="bars" class="bars"></div></div>
+      <div class="card"><h2>当下执行建议</h2><div id="actions" class="actions"></div></div>
+    </section>
+    <section class="chartgrid sheet1">
+      <div class="card donutcard"><h2>库存件数库龄占比</h2><div id="donutUnits"></div></div>
+      <div class="card donutcard"><h2>SKU最高库龄占比</h2><div id="donutSkus"></div></div>
+      <div class="card donutcard"><h2>61天以上库存构成</h2><div id="donutOld"></div></div>
+      <div class="card donutcard"><h2>清理优先级SKU占比</h2><div id="donutPriority"></div></div>
+    </section>
+    <section class="categorygrid sheet1">
+      <div class="card donutcard"><h2>各耗材品类现有重量占比</h2><div id="donutCategory"></div><div class="method">颜色不拆分类；组合装按商品名称中的总重量计算。无法识别规格的耗材暂按1KG/件估算。</div></div>
+      <div class="card"><div class="rankhead"><h2>各品类现有重量明细</h2><div class="rankbuttons"><button id="catWeight" class="active">重量↓</button><button id="catName">品类排序</button></div></div><div class="tablewrap categorytable"><table><thead><tr><th>品类</th><th>SKU数</th><th>库存件数</th><th>现有重量(kg)</th><th>0–30天重量</th><th>31–60天预警重量</th><th>61天以上重量</th><th>老库存重量占比</th></tr></thead><tbody id="categoryBody"></tbody></table></div></div>
+    </section>
+    <section class="topgrid sheet1">
+      <div class="card"><div class="rankhead"><h2>61天以上库存 SKU 全部清单</h2><div class="rankbuttons"><button class="active" data-rank="old" data-sort="qty">库存量↓</button><button data-rank="old" data-sort="sku">SKU排序</button></div></div><div id="topOld" class="toplist"></div></div>
+      <div class="card"><div class="rankhead"><h2>31–60天预警库存 SKU 全部清单</h2><div class="rankbuttons"><button class="active" data-rank="warn" data-sort="qty">库存量↓</button><button data-rank="warn" data-sort="sku">SKU排序</button></div></div><div id="topWarn" class="toplist"></div></div>
+    </section>
+    <section id="sheet2" class="card section sheetpage hidden">
+      <div class="comparehead"><div><h2>两次导入库存变化对比</h2><div id="compareMeta" class="sub"></div></div><button id="clearBaseline">清除对比基准</button></div>
+      <div id="compareControls" class="comparecontrols">
+        <div class="controlrow"><span>状态筛选</span><button class="comparebtn active" data-cfilter="all">全部</button><button class="comparebtn" data-cfilter="消耗较快">消耗较快</button><button class="comparebtn" data-cfilter="消耗较慢">消耗较慢</button><button class="comparebtn" data-cfilter="库存增加">库存增加</button><button class="comparebtn" data-cfilter="库存无变化">库存无变化</button><button class="comparebtn" data-cfilter="新增商品/待对照">新增商品/待对照</button><button class="comparebtn" data-cfilter="上期有本期无">上期有本期无</button><button class="comparebtn" data-cfilter="缺少Goods ID">缺少Goods ID</button><button class="comparebtn" data-cfilter="对照冲突">对照冲突</button></div>
+        <div class="controlrow"><span>排序方式</span><button class="comparebtn active" data-csort="consumed">消耗量↓</button><button class="comparebtn" data-csort="rate">消耗率↓</button><button class="comparebtn" data-csort="current">本次库存↓</button><button class="comparebtn" data-csort="change">库存变化↓</button><button class="comparebtn" data-csort="sku">SKU排序</button></div>
+      </div>
+      <div id="compareContent" class=""></div>
+    </section>
+    <section id="sheet3" class="sheetpage hidden">
+      <div class="card section"><div class="sectionhead"><div><h2>月度补货建议</h2><div class="sub">依据近30天动销，计算交期消耗，并保证到仓后可支持2个月销售</div></div><button id="exportReplenish">导出补货建议 CSV</button></div>
+        <div class="replenish-controls"><label>生产到入库 <input id="leadDays" type="number" min="1" max="180" value="50"> 天</label><label>到仓后覆盖 <input id="arrivalCoverDays" type="number" min="1" max="120" value="60"> 天</label><select id="rpCategory"><option value="">全部品类</option></select><select id="rpSpec"><option value="">全部规格</option><option>1KG</option><option>4KG</option><option>0.25KG</option><option>其他/未识别</option></select><select id="rpPriority"><option value="">全部补货状态</option><option>P1 立即补货</option><option>P2 建议补货</option><option>P3 暂缓补货</option><option>P4 暂停补货</option></select><input id="rpSearch" type="search" placeholder="搜索颜色/SKU/商品名称"></div>
+        <div id="rpKpis" class="comparekpis"></div><div class="method">补货口径：默认50天生产入库交期，到仓后再覆盖60天销售，共按未来110天需求校验。建议补货量＝近30天日均销量×（交期＋到仓覆盖天数）－当前可用库存。未包含在途库存，下单前需扣除已发货未入库数量。</div>
+      </div>
+      <div class="replenish-grid"><div class="card"><h2>品类×颜色 建议补货量 TOP</h2><div id="rpBars" class="replenish-bars"></div></div><div class="card donutcard"><h2>建议补货量品类占比</h2><div id="rpDonut"></div></div></div>
+      <div class="card section"><h2>品类×颜色×规格 补货排名</h2><div class="tablewrap"><table><thead><tr><th>排名</th><th>品类</th><th>颜色</th><th>规格</th><th>SKU数</th><th>近30天销量</th><th>日均销量</th><th>可用库存</th><th>库存可售天数</th><th>目标需求</th><th>建议补货量</th><th>补货状态</th></tr></thead><tbody id="rpGroupBody"></tbody></table></div></div>
+      <div class="card section"><h2>SKU补货明细排名</h2><div class="tablewrap"><table><thead><tr><th>排名</th><th>补货状态</th><th>品类</th><th>颜色</th><th>规格</th><th>SKU/商品编码</th><th>商品名称</th><th>近30天销量</th><th>日均</th><th>可用库存</th><th>可售天数</th><th>建议补货量</th></tr></thead><tbody id="rpSkuBody"></tbody></table></div></div>
+    </section>
+    <section id="sheet4" class="sheetpage hidden">
+      <div class="card section"><div class="sectionhead"><div><h2>FBT仓租测算</h2><div class="sub">根据61–90天、91–120天库存和规格自动估算</div></div><button id="exportRent">导出仓租明细 CSV</button></div>
+        <div class="replenish-controls"><label>1KG每组 <input id="rent1Units" type="number" min="1" value="9"> 件</label><label>1KG 61–90天 $<input id="rent1A" type="number" min="0" step="0.01" value="0.03">/天</label><label>1KG 91–120天 $<input id="rent1B" type="number" min="0" step="0.01" value="0.04">/天</label><label>4KG每组 <input id="rent4Units" type="number" min="1" value="7"> 件</label><label>4KG 61–90天 $<input id="rent4A" type="number" min="0" step="0.01" value="0.09">/天</label><label>4KG 91–120天 $<input id="rent4B" type="number" min="0" step="0.01" value="0.12">/天</label></div>
+        <div class="filters"><select id="rentSpec"><option value="">全部计费规格</option><option>1KG</option><option>4KG</option></select><select id="rentCategory"><option value="">全部品类</option></select><input id="rentSearch" type="search" placeholder="搜索SKU/商品名称"></div><div id="rentKpis" class="comparekpis"></div>
+        <div class="method">估算公式：库存件数 ÷ 每组件数 × 对应日费率。默认按实际件数比例计费，未向上取整。0.25KG及121天以上因未提供费率，暂不计入仓租金额。</div>
+      </div>
+      <div class="replenish-grid"><div class="card"><h2>预30天仓租 TOP SKU</h2><div id="rentBars" class="replenish-bars"></div></div><div class="card donutcard"><h2>预30天仓租规格占比</h2><div id="rentDonut"></div></div></div>
+      <div class="card section"><h2>FBT仓租SKU明细</h2><div class="tablewrap"><table><thead><tr><th>排名</th><th>品类</th><th>规格</th><th>SKU/商品编码</th><th>商品名称</th><th>61–90天库存</th><th>91–120天库存</th><th>61–90日仓租</th><th>91–120日仓租</th><th>日仓租合计</th><th>预30天仓租</th><th>121天以上待定价库存</th></tr></thead><tbody id="rentBody"></tbody></table></div></div>
+    </section>
+
+    <section id="sheet5" class="sheetpage hidden">
+      <div class="card section">
+        <div class="sectionhead"><div><h2>Goods ID 商品对照与手动编辑</h2><div class="sub">同一 Goods ID 的多行 SKU 会合并统计；优先按 Goods ID 自动对照，未匹配的商品可指定上期 Goods ID，也可修正/补填本期 Goods ID。</div></div>
+          <div class="toolbar"><button id="saveMappings">保存本页编辑</button><button id="exportMappings">导出对照编辑表 CSV</button><label class="upload map-upload">导入已编辑对照表<input id="importMappings" type="file" accept=".csv,.xlsx,.xls"></label></div>
+        </div>
+        <div id="mapSummary" class="comparekpis"></div>
+        <div class="method">编辑方式：① 对已有 Goods ID 但无法匹配的商品，填写“对应上期 Goods ID”；② 对缺少/错误 Goods ID 的商品，填写“正确 Goods ID”；③ 可选填商品显示名称、品类和备注。保存后自动重新计算跨期结果。对照规则保存在当前浏览器中，可导出 CSV 备份、修改后再导入。没有上期数据时也能预先维护商品信息。仅跨期库存差异按商品 Goods ID 合并，原始库存明细仍保留 SKU 行。注意：Goods ID 是长数字，使用 Excel 编辑 CSV 对照表时须将 Goods ID 列设为「文本」，避免科学计数法造成编号失真。</div>
+        <div class="filters" style="margin:12px 0"><select id="mapFilter"><option value="unmatched">仅未匹配/需处理</option><option value="all">全部本期商品</option><option value="matched">已自动匹配</option><option value="manual">已人工匹配</option><option value="missing">缺少Goods ID</option><option value="conflict">对照冲突</option></select><input id="mapSearch" type="search" placeholder="搜索 Goods ID / SKU / 商品名称 / 备注"><button id="resetAllMappings">清除全部手工对照</button></div>
+        <div class="tablewrap map-table"><table><thead><tr><th>匹配状态</th><th>原始 Goods ID</th><th>当前商品编码/SKU</th><th>原始商品名称</th><th>本期库存</th><th>正确 Goods ID<br>（缺失/错误时修改）</th><th>对应上期 Goods ID<br>（无法匹配时填写）</th><th>显示商品名称<br>（可修改）</th><th>自定义品类</th><th>备注</th><th>操作</th></tr></thead><tbody id="mapBody"></tbody></table></div>
+        <datalist id="previousGoodsChoices"></datalist>
+        <div id="mapFoot" class="status"></div>
+      </div>
+    </section>
+<section id="sheet6" class="card section sheetpage hidden">
+<div class="sectionhead"><div><h2>2027 年库存周转率管理</h2><div class="sub">TK 渠道月度目标 · 全年月均目标 25%</div></div><button id="turnExport">导出月度记录 CSV</button></div>
+<div class="method">正式口径：当月发货销量（不含新品）÷（在库＋在途），数量单位须一致。全年按已完整录入月份的实际周转率算术平均，满12个月才为全年实绩。空白不等于零；分母为零不计算。</div>
+<div class="replenish-controls"><label>分析月份 <select id="turnMonth"><option value="0">1月</option><option value="1">2月</option><option value="2">3月</option><option value="3">4月</option><option value="4">5月</option><option value="5">6月</option><option value="6">7月</option><option value="7">8月</option><option value="8">9月</option><option value="9">10月</option><option value="10">11月</option><option value="11">12月</option></select></label><button id="turnCopy">引用当前FBT可用库存与近30天销量（仅估算）</button></div>
+<div id="turnKpis" class="comparekpis"></div><div id="turnChart" style="margin:16px 0"></div>
+<h2>月度目标与实绩（可编辑、自动保存）</h2><div class="tablewrap"><table class="turntable"><thead><tr><th>月份</th><th>目标%</th><th>当月发货销量</th><th>在库</th><th>在途</th><th>实际周转率</th><th>差距(pp)</th><th>目标所需销量</th><th>待补销量</th><th>状态</th></tr></thead><tbody id="turnBody"></tbody></table></div>
+<div class="method">目标所需销量＝（在库＋在途）×当月目标；待补销量按当前库存不变测算。正式实绩请手动填写对应自然月完整数据。</div>
+<h2 style="margin-top:20px">当前 FBT 快速估算（不计入月度实绩）</h2><div class="replenish-controls"><label>近30天销量 <input id="turnEstSales" type="number" min="0" step="any"></label><label>在库 <input id="turnEstStock" type="number" min="0" step="any"></label><label>在途 <input id="turnEstTransit" type="number" min="0" step="any" placeholder="必填"></label></div><div id="turnEstimate" class="method"></div><div class="sub">FBT 可用库存不一定等于全部在库；估算仅供参考。若无在途请明确填 0。</div>
+<div class="section"><h2>现有 SKU 库存周转率（近30天估算）</h2><div class="method">SKU估算公式：近30天销量 ÷ 当前可用库存。库存源表未提供 SKU 级在途数量，因此本表暂以可用库存作为分母，不等同于正式月度周转率；如需严格按“在库+在途”计算，应补充 SKU 级在途数据。仅展示当前有可用库存的 SKU。</div><div class="filters" style="margin:10px 0"><select id="turnSkuCategory"><option value="">全部品类</option></select><input id="turnSkuSearch" type="search" placeholder="搜索 SKU / Goods ID / 商品名称"></div><div class="comparekpis" id="turnSkuKpis"></div><div class="tablewrap"><table><thead><tr><th>SKU/商品编码</th><th>Goods ID</th><th>商品名称</th><th>品类</th><th>近30天销量</th><th>当前可用库存</th><th>可售天数</th><th>近30天周转率</th><th>参考状态</th></tr></thead><tbody id="turnSkuBody"></tbody></table></div></div>
+<div class="section"><h2>品类库存周转率汇总（近30天估算）</h2><div class="method">按品类汇总销量与库存后计算：品类近30天销量合计 ÷ 品类可用库存合计。采用汇总分子、分母计算，不对 SKU 周转率做简单平均。</div><div class="tablewrap"><table><thead><tr><th>品类</th><th>SKU数</th><th>近30天销量</th><th>可用库存</th><th>可售天数</th><th>近30天周转率</th><th>库存占比</th><th>销量占比</th></tr></thead><tbody id="turnCategoryBody"></tbody></table></div></div></section>
+    <section class="card section sheet1">
+      <div class="sectionhead"><div><h2>重点清理与预警清单</h2><div id="meta" class="sub"></div></div>
+        <div class="filters"><select id="category"><option value="">全部品类（精确筛选）</option></select><select id="spec"><option value="">全部规格</option><option>1KG</option><option>4KG</option><option>0.25KG</option><option>其他/未识别</option></select><select id="level"><option value="">全部优先级</option><option>P1 立即清理</option><option>P2 重点清理</option><option>P3 加速清理</option><option>P4 20天预警</option></select><select id="status"><option value="">全部库存状态</option></select><input id="search" type="search" placeholder="关键词模糊搜索SKU/商品名称/编码"></div>
+      </div>
+      <div class="agefilters" id="agefilters">
+        <button class="agebtn active" data-age="all">全部清理/预警</button><button class="agebtn" data-age="a0">0–30天</button><button class="agebtn" data-age="a31">31–60天</button><button class="agebtn" data-age="a61">61–90天</button><button class="agebtn" data-age="a91">91–120天</button><button class="agebtn" data-age="a121">121–180天</button><button class="agebtn" data-age="a181">181–270天</button><button class="agebtn" data-age="a271">271–365天</button><button class="agebtn" data-age="a365">365天以上</button><button class="agebtn" data-age="old">61天以上汇总</button>
+      </div>
+      <div class="tablewrap"><table><thead><tr id="thead"><th data-key="level">优先级</th><th data-key="reason">判断原因</th><th data-key="id">Goods ID</th><th data-key="code">商品编码/SKU</th><th data-key="name">商品名称</th><th data-key="category">精确品类</th><th data-key="spec">规格</th><th data-key="status">库存状态</th><th data-key="available">可用库存</th><th data-key="a31">31–60天</th><th data-key="a61">61–90天</th><th data-key="a91">91–120天</th><th data-key="a121">121–180天</th><th data-key="a181">181–270天</th><th data-key="a271">271–365天</th><th data-key="a365">365天以上</th><th data-key="old">61天以上合计</th><th data-key="oldRate">老库存占比</th><th data-key="sales30">近30天销量</th><th data-key="forecast30">未来30天预测</th><th data-key="clearDays">按近30天销量清完天数</th></tr></thead><tbody id="tbody"></tbody></table></div>
+      <div id="shown" class="status"></div>
+    </section>
+  </div>
+</main>
+<script id="fbt-embedded-cache">window.__SUNLU_EMBEDDED_CACHE__={};</script>
+<script>
+// 导出副本可携带当前浏览器缓存；首次打开时自动恢复到本地存储。
+if(window.__SUNLU_EMBEDDED_CACHE__){try{for(const [k,v] of Object.entries(window.__SUNLU_EMBEDDED_CACHE__))if(v!==null&&v!==undefined&&localStorage.getItem(k)===null)localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));}catch(e){console.warn('缓存恢复失败',e)}}
+const F={
+ id:['Goods ID','商品ID'],name:['Goods Name','商品名称'],code:['Goods Reference Code','商品编码','SKU'],
+ status:['Inventory Status','库存状态'],available:['Available Inventory (units)','可用库存'],
+ sales30:['Last 30 days sales','近30天销量'],sales60:['Last 60 days sales','近60天销量'],sales90:['Last 90 days sales','近90天销量'],
+ forecast30:['Demand Forecast (next 30 days)','未来30天需求预测'],dos:['Days of Supply (next 30 days)','未来30天库存天数'],
+ a0:['Inventory Aged 0-30 Days'],a31:['Inventory Aged 31-60 Days'],a61:['Inventory Aged 61-90 Days'],
+ a91:['Inventory Aged 91-120 Days'],a121:['Inventory Aged 121-180 Days'],a181:['Inventory Aged 181-270 Days'],
+ a271:['Inventory Aged 271-365 Days'],a365:['Inventory Aged over 365 Days']
+};
+let manualMappings=loadManualMappings(),editorVisibleGroups=[],productMatchStates=new Map(),mappingStats={},lastMappingChange='';
+const colors=['#2864dc','#e7a23b','#dc6b55','#16845b','#7653c7','#c93838','#32a6a1','#8b6b45','#d15c9b','#577590','#90be6d','#f9844a','#6d597a','#43aa8b','#f9c74f'];
+let rows=[],filtered=[],sortKey='score',sortDir=-1,sourceName='',lastLoadedName='',ageFilter='all',previousRows=[],previousName='',comparisons=[],rankSort={old:'qty',warn:'qty'},categorySort='weight',compareFilter='all',compareSort='consumed';
+const $=id=>document.getElementById(id), n=v=>{let x=Number(String(v??'').replace(/,/g,''));return Number.isFinite(x)?x:0},
+ fmt=v=>Math.round(v).toLocaleString('zh-CN'), kgfmt=v=>Number(v||0).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1}), pct=v=>(v*100).toFixed(1)+'%', esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function val(o,key){for(const x of F[key])if(Object.prototype.hasOwnProperty.call(o,x))return o[x];return ''}
+function classify(r){
+  r.category=categoryOf(r.name);r.spec=specOf(r.name);r.unitKg=unitWeightKg(r.name,r.category);r.weight=r.available*r.unitKg;
+  const old=r.a61+r.a91+r.a121+r.a181+r.a271+r.a365, severe=r.a121+r.a181+r.a271+r.a365;
+  let level='',reason='',score=0;
+  if(r.a181+r.a271+r.a365>0){level='P1 立即清理';reason='181天以上库存';score=400}
+  else if(r.a121>0 || (old>0&&r.sales30===0)){level='P1 立即清理';reason=r.a121>0?'121–180天库存':'61天以上且近30天零销量';score=380}
+  else if(r.a91>0){level='P2 重点清理';reason='91–120天库存';score=300}
+  else if(r.a61>0){level='P3 加速清理';reason='61–90天库存';score=200}
+  else if(r.a31>0){level='P4 20天预警';reason='31–60天库存将跨线';score=100}
+  score+=Math.min(old,9999)/100+(r.sales30===0?30:0)+(severe>0?20:0);
+  return {...r,old,severe,level,reason,score,oldRate:r.available?old/r.available:0,clearDays:r.sales30>0?Math.ceil(old/(r.sales30/30)):Infinity}
+}
+function categoryOf(name){
+  const s=String(name||'').toUpperCase().replace(/\s+/g,' ');
+  const rules=[
+    ['PLA-CF',/PLA[\s_-]*CF|PLA CARBON/],['PETG-CF',/PETG[\s_-]*CF|PETG CARBON/],['PA-CF/尼龙碳纤',/PA\d*[\s_-]*CF|NYLON[\s_-]*CF/],
+    ['PLA透明彩虹',/(?=.*PLA)(?=.*(?:RAINBOW|彩虹))(?=.*(?:TRANSPARENT|CLEAR|透明))/],
+    ['PLA丝绸彩虹',/(?=.*PLA)(?=.*(?:RAINBOW|彩虹))(?=.*(?:SILK|丝绸))/],
+    ['PLA彩虹',/(?=.*PLA)(?=.*(?:RAINBOW|彩虹))/],
+    ['PLA+四色丝绸',/(?:PLA\s*(?:\+|PLUS).*?(?:4|FOUR|QUAD|QUAD-COLOR|四色).*?(?:SILK|丝绸))|(?:(?:4|FOUR|QUAD|QUAD-COLOR|四色).*?(?:SILK|丝绸).*?PLA\s*(?:\+|PLUS))/],
+    ['PLA+三色丝绸',/(?:PLA\s*(?:\+|PLUS).*?(?:3|THREE|TRI|TRI-COLOR|三色).*?(?:SILK|丝绸))|(?:(?:3|THREE|TRI|TRI-COLOR|三色).*?(?:SILK|丝绸).*?PLA\s*(?:\+|PLUS))/],
+    ['PLA+双色丝绸',/(?:PLA\s*(?:\+|PLUS).*?(?:2|TWO|BI|DUAL|DUAL-COLOR|双色).*?(?:SILK|丝绸))|(?:(?:2|TWO|BI|DUAL|DUAL-COLOR|双色).*?(?:SILK|丝绸).*?PLA\s*(?:\+|PLUS))/],
+    ['PLA+丝绸',/(?:PLA\s*(?:\+|PLUS).*?(?:SILK|丝绸))|(?:(?:SILK|丝绸).*?PLA\s*(?:\+|PLUS))/],
+    ['PLA+2.0',/PLA\s*(?:\+|PLUS)\s*2[\s._-]*0|PLA\+2\.0/],
+    ['PETG2.0',/PETG\s*(?:\+|PLUS)?\s*2[\s._-]*0|PETG2\.0/],
+    ['PLA银河',/PLA.*?(?:GALAXY|银河)|(?:GALAXY|银河).*?PLA/],
+    ['PLA夜光',/PLA.*?(?:GLOW|LUMINOUS|夜光)|(?:GLOW|LUMINOUS|夜光).*?PLA/],
+    ['PLA闪光',/PLA.*?(?:TWINKLING|GLITTER|SPARKLE|闪光)|(?:TWINKLING|GLITTER|SPARKLE|闪光).*?PLA/],
+    ['快打PLA',/HIGH[\s-]*SPEED PLA|HS[\s-]*PLA|RAPID PLA|快打PLA|高速PLA/],
+    ['PLA+',/PLA\s*\+|PLA\+|PLA PLUS|PLA 2\.0/],
+    ['木质PLA',/WOOD|木质|木粉/],['大理石PLA',/MARBLE|大理石/],['哑光PLA',/MATTE|哑光/],['丝绸PLA',/SILK|丝绸/],['荧光PLA',/FLUORESCENT|荧光/],
+    ['PLA',/(^|[^A-Z])PLA([^A-Z]|$)/],['PETG',/PETG/],['TPU',/TPU/],['ABS',/ABS/],['ASA',/ASA/],
+    ['PA/尼龙',/(^|[^A-Z])PA\d*([^A-Z]|$)|NYLON|尼龙/],['PC',/(^|[^A-Z])PC([^A-Z]|$)|POLYCARBONATE/],['PP',/(^|[^A-Z])PP([^A-Z]|$)|POLYPROPYLENE/],['PVA',/PVA/],['HIPS',/HIPS/]
+  ];
+  for(const [label,re] of rules)if(re.test(s))return label;return '非耗材/未识别';
+}
+function specOf(name){const s=String(name||'').toUpperCase().replace(/×/g,'X').replace(/\s+/g,' ');if(/0[.,]?25\s*KG|250\s*G(?:\b|[^A-Z])/.test(s))return '0.25KG';if(/(?:4\s*[X*]\s*1\s*KG)|(?:4\s*KG)|(?:4000\s*G(?:\b|[^A-Z]))/.test(s))return '4KG';if(/(?:^|[^\d.])1\s*KG|1000\s*G(?:\b|[^A-Z])/.test(s))return '1KG';return '其他/未识别'}
+function colorOf(name){
+  const s=' '+String(name||'').toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')+' ';
+  const colors=[
+    ['透明',['TRANSPARENT','CLEAR','NATURAL']],['彩虹',['RAINBOW','彩虹']],
+    ['玫瑰金',['ROSE GOLD','玫瑰金']],['深空灰',['SPACE GRAY','SPACE GREY','深空灰']],['海军蓝',['NAVY BLUE','NAVY','海军蓝']],['天空蓝',['SKY BLUE','天空蓝']],['浅蓝',['LIGHT BLUE','浅蓝']],['深蓝',['DARK BLUE','深蓝']],
+    ['草绿',['GRASS GREEN','草绿']],['军绿',['ARMY GREEN','军绿']],['橄榄绿',['OLIVE GREEN','OLIVE','橄榄绿']],['浅绿',['LIGHT GREEN','浅绿']],['深绿',['DARK GREEN','深绿']],
+    ['橙红',['ORANGE RED','橙红']],['酒红',['WINE RED','BURGUNDY','酒红']],['浅粉',['LIGHT PINK','浅粉']],['深粉',['DARK PINK','深粉']],['浅紫',['LIGHT PURPLE','LAVENDER','浅紫']],['深紫',['DARK PURPLE','深紫']],
+    ['黑',['BLACK','黑']],['白',['WHITE','白']],['灰',['GRAY','GREY','灰']],['红',['RED','红']],['蓝',['BLUE','蓝']],['绿',['GREEN','绿']],['黄',['YELLOW','黄']],['橙',['ORANGE','橙']],['紫',['PURPLE','VIOLET','紫']],['粉',['PINK','粉']],['棕',['BROWN','棕']],['金',['GOLD','金']],['银',['SILVER','银']],['青',['CYAN','TEAL','青']],['米白',['BEIGE','CREAM','IVORY','米白']]
+  ];
+  const found=[];for(const [label,keys] of colors){if(keys.some(k=>/[\u3400-\u9fff]/.test(k)?s.includes(k):new RegExp('(?:^|\\s)'+k.replace(/ /g,'\\s+')+'(?:$|\\s)').test(s))&&!found.includes(label))found.push(label)}
+  return found.length?found.slice(0,4).join('/'):'未识别颜色';
+}
+function unitWeightKg(name,category){
+  if(category==='非耗材/未识别')return 0;const s=String(name||'').toLowerCase().replace(/，/g,',').replace(/×/g,'x');let candidates=[];
+  for(const m of s.matchAll(/(\d+(?:\.\d+)?)\s*(?:\*|x)\s*(\d+(?:\.\d+)?)\s*kg/g))candidates.push(Number(m[1])*Number(m[2]));
+  for(const m of s.matchAll(/(\d+(?:\.\d+)?)\s*kg/g))candidates.push(Number(m[1]));
+  for(const m of s.matchAll(/(\d+(?:\.\d+)?)\s*g(?:\b|[^a-z])/g))candidates.push(Number(m[1])/1000);
+  return candidates.length?Math.max(...candidates.filter(x=>x>0&&x<=100)):1;
+}
+function parse(data){
+  const wb=XLSX.read(data,{type:'array'}), ws=wb.Sheets[wb.SheetNames[0]], raw=XLSX.utils.sheet_to_json(ws,{defval:''});
+  const required=['available','a31','a61','a91','a121','a181','a271','a365'], missing=required.filter(k=>!F[k].some(x=>raw[0]&&x in raw[0]));
+  if(!raw.length)throw Error('工作表没有数据'); if(missing.length)throw Error('模板字段不匹配，缺少：'+missing.join(', '));const unsafeIds=raw.filter(o=>typeof val(o,'id')==='number'&&!Number.isSafeInteger(val(o,'id'))).length;if(unsafeIds)throw Error('发现 '+unsafeIds+' 条 Goods ID 被 Excel 保存为超出安全整数的数值，编号可能已丢失精度。请在源数据导出时将 Goods ID 设为文本后再上传，避免商品错配。');
+  const newRows=raw.map(o=>({
+    id:String(val(o,'id')??'').trim(),rawId:String(val(o,'id')??'').trim(),name:String(val(o,'name')||''),rawName:String(val(o,'name')||''),code:String(val(o,'code')||'').trim(),status:val(o,'status')||'未标记',
+    available:n(val(o,'available')),sales30:n(val(o,'sales30')),sales60:n(val(o,'sales60')),sales90:n(val(o,'sales90')),
+    forecast30:n(val(o,'forecast30')),dos:n(val(o,'dos')),a0:n(val(o,'a0')),a31:n(val(o,'a31')),a61:n(val(o,'a61')),
+    a91:n(val(o,'a91')),a121:n(val(o,'a121')),a181:n(val(o,'a181')),a271:n(val(o,'a271')),a365:n(val(o,'a365'))
+  })).filter(r=>r.available>0 || r.sales30>0 || r.a31+r.a61+r.a91+r.a121+r.a181+r.a271+r.a365>0);
+  if(rows.length){previousRows=rows;previousName=lastLoadedName||'上一次导入'}else{const saved=loadBaseline();previousRows=saved.rows;previousName=saved.name}
+  rows=applyManualMappings(newRows);previousRows=applyManualMappings(previousRows);buildComparison();saveBaseline();lastLoadedName=sourceName;
+  render();
+}
+function render(){
+  $('empty').classList.add('hidden');$('dashboard').classList.remove('hidden');$('export').disabled=false;
+  const inv=rows.reduce((s,r)=>s+r.available,0),warn=rows.reduce((s,r)=>s+r.a31,0),old=rows.reduce((s,r)=>s+r.old,0);
+  $('kSku').textContent=fmt(rows.filter(r=>r.available>0).length);$('kInv').textContent=fmt(inv);$('kWarn').textContent=fmt(warn);
+  $('kWarnSku').textContent=fmt(rows.filter(r=>r.a31>0).length)+' 个 SKU';$('kOld').textContent=fmt(old);
+  $('kOldSku').textContent=fmt(rows.filter(r=>r.old>0).length)+' 个 SKU';$('kRate').textContent=pct(inv?old/inv:0);
+  $('kP1').textContent=fmt(rows.filter(r=>r.level==='P1 立即清理').length);$('meta').textContent='数据文件：'+sourceName+'｜分析 '+fmt(rows.length)+' 个有库存/库龄 SKU';
+  const buckets=[['0–30天','a0','#4e8fe8'],['31–60天','a31','#e7a23b'],['61–90天','a61','#dc6b55'],['91–120天','a91','#c94c4c'],['121–180天','a121','#a83954'],['181–270天','a181','#863c71'],['271–365天','a271','#633d86'],['365天以上','a365','#3f365e']];
+  const vals=buckets.map(b=>rows.reduce((s,r)=>s+r[b[1]],0)),max=Math.max(...vals,1);
+  $('bars').innerHTML=buckets.map((b,i)=>'<div class="barrow"><span>'+b[0]+'</span><div class="track"><div class="fill" style="width:'+Math.max(vals[i]/max*100,vals[i]?1:0)+'%;background:'+b[2]+'"></div></div><b>'+fmt(vals[i])+'</b></div>').join('');
+  const p1=rows.filter(r=>r.level==='P1 立即清理'),zero=p1.filter(r=>r.sales30===0),top=[...rows].filter(r=>r.old>0).sort((a,b)=>b.old-a.old)[0];
+  $('actions').innerHTML=
+    '<div class="act" style="border-color:#c93838"><b>1. 今日先处理 P1：'+fmt(p1.length)+' 个 SKU</b>优先181天以上、121天以上及61天以上零销量库存。</div>'+
+    '<div class="act" style="border-color:#d97706"><b>2. 零销量老库存：'+fmt(zero.length)+' 个 SKU</b>停止补货，组合装/达人专属价/限时折扣并行测试。</div>'+
+    '<div class="act" style="border-color:#7653c7"><b>3. 最大老库存 SKU：'+(top?esc(top.code||top.id):'无')+'</b>'+(top?'61天以上 '+fmt(top.old)+' 件，近30天销量 '+fmt(top.sales30)+'。':'当前无61天以上库存。')+'</div>'+
+    '<div class="act" style="border-color:#16845b"><b>4. 预警池每周复核</b>31–60天库存共 '+fmt(warn)+' 件；先控制补货，再用未来30天预测校验清理力度。</div>';
+  renderVisuals(buckets,vals);
+  const statuses=[...new Set(rows.map(r=>r.status))].sort();$('status').innerHTML='<option value="">全部库存状态</option>'+statuses.map(x=>'<option>'+esc(x)+'</option>').join('');
+  const categories=[...new Set(rows.map(r=>r.category))].sort((a,b)=>a.localeCompare(b,'zh'));$('category').innerHTML='<option value="">全部品类（精确筛选）</option>'+categories.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
+  $('rpCategory').innerHTML='<option value="">全部品类</option>'+categories.filter(x=>x!=='非耗材/未识别').map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
+  $('rentCategory').innerHTML='<option value="">全部品类</option>'+categories.filter(x=>x!=='非耗材/未识别').map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
+  draw();
+  renderMappingEditor();
+}
+function donutHTML(items,centerLabel,centerSub){
+  const clean=items.filter(x=>x.value>0),total=clean.reduce((s,x)=>s+x.value,0);let acc=0,stops=[];
+  clean.forEach(x=>{const start=total?acc/total*360:0;acc+=x.value;const end=total?acc/total*360:0;stops.push(x.color+' '+start+'deg '+end+'deg')});
+  const bg=stops.length?stops.join(','):'#e9edf4 0deg 360deg';
+  return '<div class="donutwrap"><div class="donut" style="background:conic-gradient('+bg+')"><div class="donutcenter">'+esc(centerLabel)+'<small>'+esc(centerSub)+'</small></div></div></div><div class="legend">'+clean.map(x=>'<div class="legendrow"><i class="dot" style="background:'+x.color+'"></i><span>'+esc(x.label)+'</span><b>'+fmt(x.value)+'</b><span class="lp">'+pct(total?x.value/total:0)+'</span></div>').join('')+(clean.length?'':'<div class="sub">暂无对应库存</div>')+'</div>';
+}
+function mainAge(r){for(const k of ['a365','a271','a181','a121','a91','a61','a31','a0'])if(r[k]>0)return k;return ''}
+function topList(target,key,type){let data=rows.filter(r=>r[key]>0);data.sort(rankSort[type]==='sku'?(a,b)=>String(a.code||a.id).localeCompare(String(b.code||b.id),'zh'):(a,b)=>b[key]-a[key]);const mx=Math.max(...data.map(r=>r[key]),1);$(target).innerHTML=data.length?data.map((r,i)=>'<div class="toprow"><div class="topname" title="'+esc(r.name)+'">'+(i+1)+'. '+esc(r.code||r.id)+'</div><div class="minibar"><div class="minifill" style="width:'+r[key]/mx*100+'%"></div></div><div class="topval">'+fmt(r[key])+' 件</div></div>').join(''):'<div class="sub">暂无对应SKU</div>'}
+function renderVisuals(buckets,vals){
+  $('donutUnits').innerHTML=donutHTML(buckets.map((b,i)=>({label:b[0],value:vals[i],color:b[2]})),fmt(vals.reduce((a,b)=>a+b,0)),'库龄库存件数');
+  const counts=Object.fromEntries(buckets.map(b=>[b[1],0]));rows.forEach(r=>{const k=mainAge(r);if(k)counts[k]++});
+  $('donutSkus').innerHTML=donutHTML(buckets.map(b=>({label:b[0],value:counts[b[1]],color:b[2]})),fmt(Object.values(counts).reduce((a,b)=>a+b,0)),'按最高库龄归类');
+  $('donutOld').innerHTML=donutHTML(buckets.slice(2).map((b,i)=>({label:b[0],value:vals[i+2],color:b[2]})),fmt(vals.slice(2).reduce((a,b)=>a+b,0)),'61天以上件数');
+  const ps=[['P1 立即清理','#c93838'],['P2 重点清理','#d97706'],['P3 加速清理','#7653c7'],['P4 20天预警','#16845b']].map(x=>({label:x[0],value:rows.filter(r=>r.level===x[0]).length,color:x[1]}));
+  $('donutPriority').innerHTML=donutHTML(ps,fmt(ps.reduce((s,x)=>s+x.value,0)),'清理/预警SKU');topList('topOld','old','old');topList('topWarn','a31','warn');renderCategories();renderComparison();
+}
+function categoryData(){
+  const map=new Map();rows.filter(r=>r.category!=='非耗材/未识别'&&r.unitKg>0).forEach(r=>{if(!map.has(r.category))map.set(r.category,{category:r.category,sku:0,units:0,weight:0,w0:0,w31:0,wOld:0});const x=map.get(r.category);x.sku++;x.units+=r.available;x.weight+=r.weight;x.w0+=r.a0*r.unitKg;x.w31+=r.a31*r.unitKg;x.wOld+=r.old*r.unitKg});return [...map.values()]
+}
+function renderCategories(){
+  let data=categoryData();data.sort(categorySort==='name'?(a,b)=>a.category.localeCompare(b.category,'zh'):(a,b)=>b.weight-a.weight);
+  const colors=['#2864dc','#e7a23b','#dc6b55','#16845b','#7653c7','#c93838','#32a6a1','#8b6b45','#d15c9b','#577590','#90be6d','#f9844a','#6d597a','#43aa8b','#f9c74f'];
+  const total=data.reduce((s,x)=>s+x.weight,0);$('donutCategory').innerHTML=donutHTML(data.map((x,i)=>({label:x.category,value:x.weight,color:colors[i%colors.length]})),kgfmt(total),'现有耗材KG');
+  $('categoryBody').innerHTML=data.length?data.map(x=>'<tr><td><b>'+esc(x.category)+'</b></td><td>'+fmt(x.sku)+'</td><td>'+fmt(x.units)+'</td><td><b>'+kgfmt(x.weight)+'</b></td><td>'+kgfmt(x.w0)+'</td><td class="orange">'+kgfmt(x.w31)+'</td><td class="red">'+kgfmt(x.wOld)+'</td><td>'+pct(x.weight?x.wOld/x.weight:0)+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">未识别到耗材品类</td></tr>';
+}
+function loadBaseline(){try{const x=JSON.parse(localStorage.getItem('sunlu_inventory_baseline')||'{}');return {rows:Array.isArray(x.rows)?applyManualMappings(x.rows):[],name:x.name||''}}catch(e){return {rows:[],name:''}}}
+function saveBaseline(){try{localStorage.setItem('sunlu_inventory_baseline',JSON.stringify({name:sourceName,rows:rows.map(r=>({id:r.rawId??r.id,rawId:r.rawId??r.id,name:r.rawName??r.name,rawName:r.rawName??r.name,code:r.code,status:r.status,available:r.available,sales30:r.sales30,forecast30:r.forecast30,a0:r.a0,a31:r.a31,a61:r.a61,a91:r.a91,a121:r.a121,a181:r.a181,a271:r.a271,a365:r.a365}))}))}catch(e){}}
+// Goods ID is a product-level key; all SKU lines with the same ID are summed.
+function rawSourceKey(r){const id=String(r.rawId??r.id??'').trim(),code=String(r.code||'').trim(),name=String(r.rawName??r.name??'').trim();return id?'G:'+encodeURIComponent(id):'N:'+encodeURIComponent(code)+'|'+encodeURIComponent(name)}
+function loadManualMappings(){try{const x=JSON.parse(localStorage.getItem('sunlu_fbt_goods_mapping_v15')||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch(e){return {}}}
+function saveManualMappings(){try{localStorage.setItem('sunlu_fbt_goods_mapping_v15',JSON.stringify(manualMappings));return true}catch(e){alert('浏览器无法本地保存对照规则。请先导出 CSV 备份；建议用 Chrome/Edge 打开本地文件。');return false}}
+function applyManualMappings(arr){return arr.map(row=>{const rawId=String(row.rawId??row.id??'').trim(),rawName=String(row.rawName??row.name??'');const base={...row,rawId,rawName,id:rawId,name:rawName,code:String(row.code||'').trim()};const m=manualMappings[rawSourceKey(base)]||{};base.id=String(m.correctId||rawId).trim();base.name=String(m.name||rawName);const rated=classify(base);if(m.category)rated.category=String(m.category);rated.spec=specOf(rated.name);rated.unitKg=unitWeightKg(rated.name,rated.category);rated.weight=rated.unitKg*rated.available;return rated})}
+function groupedByGoods(dataset){const groups=new Map();dataset.forEach((r,i)=>{const key=r.id?'G:'+r.id:'M:'+rawSourceKey(r);if(!groups.has(key))groups.set(key,{key,id:r.id,rawIds:new Set(),sourceKeys:new Set(),codes:new Set(),name:r.name,rawName:r.rawName,category:r.category,available:0,old:0,sales30:0,skuCount:0});const g=groups.get(key);g.available+=r.available;g.old+=r.old;g.sales30+=r.sales30;g.skuCount++;g.sourceKeys.add(rawSourceKey(r));g.rawIds.add(r.rawId||'');if(r.code)g.codes.add(r.code)});return [...groups.values()].map(g=>({...g,sourceKeys:[...g.sourceKeys],rawIds:[...g.rawIds],codes:[...g.codes]}))}
+function groupMapTarget(g){const values=[...new Set(g.sourceKeys.map(k=>String((manualMappings[k]||{}).previousGoodsId||'').trim()).filter(Boolean))];return values.length>1?'#MAPPING_CONFLICT#':values[0]||''}
+function buildComparison(){
+  const prior=groupedByGoods(previousRows),current=groupedByGoods(rows),prevById=new Map(prior.filter(g=>g.id).map(g=>[g.id,g]));
+  const candidates=current.map(c=>{const selected=groupMapTarget(c),hasExact=!!c.id&&prevById.has(c.id),manual=!hasExact&&!!selected;let target=hasExact?c.id:(selected&&selected!=='#MAPPING_CONFLICT#'?selected:c.id);let matchState='';if(!hasExact&&selected==='#MAPPING_CONFLICT#')matchState='对照冲突';else if(hasExact)matchState='自动匹配';else if(!c.id&&!manual)matchState='缺少Goods ID';else if(!prevById.has(target))matchState='新增商品/待对照';else matchState=manual?'人工匹配':'自动匹配';return {...c,target,manual,matchState}});
+  const used=new Map();candidates.filter(c=>c.matchState==='自动匹配'||c.matchState==='人工匹配').forEach(c=>used.set(c.target,(used.get(c.target)||0)+1));
+  const done=new Set();const out=[];productMatchStates=new Map();
+  candidates.forEach(c=>{const clash=used.get(c.target)>1;if(clash)c.matchState='对照冲突';let p=null,status=c.matchState;
+    if(!clash&&(status==='人工匹配'||status==='自动匹配')){p=prevById.get(c.target);done.add(c.target);const delta=c.available-p.available,usedQty=Math.max(-delta,0),rate=p.available?usedQty/p.available:0;out.push({key:c.id||'(缺少ID)',currentId:c.id,previousId:p.id,name:c.name,codes:c.codes.join(' / '),prev:p.available,current:c.available,change:delta,consumed:usedQty,rate,old:c.old,status:'',matchedBy:status,matchState:status})}
+    else out.push({key:c.id||'(缺少ID)',currentId:c.id,previousId:c.manual?c.target:'',name:c.name,codes:c.codes.join(' / '),prev:0,current:c.available,change:c.available,consumed:0,rate:0,old:c.old,status,matchedBy:'',matchState:status});
+    productMatchStates.set(c.key,{...c,matchState:c.matchState});
+  });
+  prior.filter(p=>!done.has(p.id)).forEach(p=>out.push({key:p.id||'(缺少ID)',currentId:'',previousId:p.id,name:p.name,codes:p.codes.join(' / '),prev:p.available,current:0,change:-p.available,consumed:0,rate:0,old:0,status:'上期有本期无',matchedBy:'',matchState:'上期有本期无'}));
+  const positive=out.filter(x=>!x.status&&x.consumed>0&&x.prev>0).map(x=>x.rate).sort((a,b)=>a-b),median=positive.length?positive[Math.floor(positive.length/2)]:0;
+  comparisons=out.map(x=>{if(x.status)return x;if(x.change>0)x.status='库存增加';else if(x.consumed===0)x.status=x.old>0?'消耗较慢':'库存无变化';else if(x.rate>=Math.max(median,0.1))x.status='消耗较快';else x.status='消耗较慢';return x}).sort((a,b)=>b.consumed-a.consumed);
+  mappingStats={total:current.length,automatic:candidates.filter(c=>c.matchState==='自动匹配').length,manual:candidates.filter(c=>c.matchState==='人工匹配').length,unmatched:candidates.filter(c=>!['自动匹配','人工匹配'].includes(c.matchState)).length,missing:candidates.filter(c=>c.matchState==='缺少Goods ID').length,conflict:candidates.filter(c=>c.matchState==='对照冲突').length,prior:prior.length};
+  if(!previousRows.length){mappingStats.unmatched=current.filter(g=>!g.id).length;mappingStats.missing=mappingStats.unmatched;}if($('mapBadge'))$('mapBadge').textContent=mappingStats.unmatched;
+}
+function renderComparison(){
+  if(!previousRows.length){$('compareControls').classList.add('hidden');$('compareMeta').textContent='首次导入后，再导入新一期数据，即以 Goods ID 汇总匹配；可先到 Sheet 5 编辑商品对照。';$('compareContent').className='compareempty';$('compareContent').innerHTML='当前只有一期数据。再次导入库存表后，自动按 Goods ID 对照商品。';return}
+  $('compareControls').classList.remove('hidden');let view=comparisons.filter(x=>compareFilter==='all'||x.status===compareFilter);
+  const sorters={consumed:(a,b)=>b.consumed-a.consumed,rate:(a,b)=>b.rate-a.rate,current:(a,b)=>b.current-a.current,change:(a,b)=>b.change-a.change,sku:(a,b)=>String(a.currentId||a.previousId).localeCompare(String(b.currentId||b.previousId),'zh')};view=[...view].sort(sorters[compareSort]);
+  const fast=view.filter(x=>x.status==='消耗较快'),slow=view.filter(x=>x.status==='消耗较慢'),inc=view.filter(x=>x.status==='库存增加'),used=view.reduce((s,x)=>s+x.consumed,0),net=view.reduce((s,x)=>s+x.change,0);
+  const statusColors={'消耗较快':'#16845b','消耗较慢':'#d97706','库存增加':'#c93838','库存无变化':'#8b95a7','新增商品/待对照':'#7653c7','上期有本期无':'#2864dc','缺少Goods ID':'#d97706','对照冲突':'#c93838'};
+  const statusItems=[...new Set(view.map(x=>x.status))].map(k=>({label:k,value:view.filter(x=>x.status===k).length,color:statusColors[k]||'#8b95a7'}));
+  const consumedRows=view.filter(x=>x.consumed>0),mx=Math.max(...consumedRows.map(x=>x.consumed),1),consumeBars=consumedRows.length?consumedRows.map(x=>'<div class="consumerow"><div class="consumename" title="'+esc(x.name)+'">'+esc(x.currentId||x.previousId)+'</div><div class="consumetrack"><div class="consumefill" style="width:'+x.consumed/mx*100+'%"></div></div><div class="consumeval">'+fmt(x.consumed)+' / '+pct(x.rate)+'</div></div>').join(''):'<div class="sub">当前筛选条件下没有可确认的库存消耗</div>';
+  $('compareMeta').textContent=(previousName||'上一次导入')+' → '+sourceName+'｜当前显示 '+fmt(view.length)+' 个商品（Goods ID）；自动匹配 '+fmt(mappingStats.automatic)+'，人工匹配 '+fmt(mappingStats.manual)+'，待处理 '+fmt(mappingStats.unmatched);$('compareContent').className='';
+  $('compareContent').innerHTML='<div class="comparekpis"><div class="ckpi"><span>净库存变化（含未匹配）</span><b class="'+(net>0?'increase':'fast')+'">'+(net>0?'+':'')+fmt(net)+'</b></div><div class="ckpi"><span>已匹配商品识别消耗</span><b>'+fmt(used)+'</b></div><div class="ckpi"><span>自动匹配 Goods ID</span><b>'+fmt(mappingStats.automatic)+'</b></div><div class="ckpi"><span>人工匹配 Goods ID</span><b class="fast">'+fmt(mappingStats.manual)+'</b></div><div class="ckpi"><span>待对照商品</span><b class="increase">'+fmt(mappingStats.unmatched)+'</b></div></div><div class="compareviz"><div class="comparechart"><h2>商品库存变化状态占比</h2>'+donutHTML(statusItems,fmt(view.length),'Goods ID商品')+'</div><div class="comparechart"><h2>已匹配商品库存消耗量 / 消耗率</h2><div class="consumechart">'+consumeBars+'</div></div></div><div class="status">对照规则：以 Goods ID 为唯一商品维度，商品内多行 SKU 累加；没有确认对应关系的商品不计算为消耗，需到 Sheet 5 手动确认。库存下降是净变化，不等于真实销量，补货/调拨/盘点也会影响变化。</div><div class="tablewrap comparetable"><table><thead><tr><th>消耗判断</th><th>匹配来源</th><th>本期 Goods ID</th><th>上期 Goods ID</th><th>商品编码/SKU</th><th>商品名称</th><th>上次库存</th><th>本次库存</th><th>净变化</th><th>识别消耗量</th><th>消耗率</th><th>本次61天以上</th></tr></thead><tbody>'+(view.map(x=>'<tr><td><b class="'+(x.status==='消耗较快'?'fast':x.status==='消耗较慢'?'slow':x.status==='库存增加'?'increase':'')+'">'+esc(x.status)+'</b></td><td>'+esc(x.matchedBy||'—')+'</td><td>'+esc(x.currentId||'—')+'</td><td>'+esc(x.previousId||'—')+'</td><td>'+esc(x.codes||'—')+'</td><td class="name" title="'+esc(x.name)+'">'+esc(x.name)+'</td><td>'+fmt(x.prev)+'</td><td>'+fmt(x.current)+'</td><td>'+(x.change>0?'+':'')+fmt(x.change)+'</td><td>'+fmt(x.consumed)+'</td><td>'+pct(x.rate)+'</td><td>'+fmt(x.old)+'</td></tr>').join('')||'<tr><td colspan="12" class="empty">暂无符合筛选的数据</td></tr>')+'</tbody></table></div>';
+}
+function mapDisplayStatus(g){return previousRows.length?(productMatchStates.get(g.key)?.matchState||'新增商品/待对照'):'未导入上期'}
+function mappingFilterMatch(g){const st=mapDisplayStatus(g),v=$('mapFilter').value;if(!previousRows.length&&v==='unmatched')return true;if(v==='all')return true;if(v==='matched')return st==='自动匹配';if(v==='manual')return st==='人工匹配';if(v==='missing')return st==='缺少Goods ID';if(v==='conflict')return st==='对照冲突';return st!=='自动匹配'&&st!=='人工匹配'}
+function renderMappingEditor(){
+ if(!rows.length)return;
+ const groups=groupedByGoods(rows),q=$('mapSearch').value.trim().toLowerCase();editorVisibleGroups=groups.filter(g=>mappingFilterMatch(g)&&(!q||[g.id,g.rawIds.join(' '),g.codes.join(' '),g.name,g.rawName,...g.sourceKeys.map(k=>(manualMappings[k]||{}).note||'')].join(' ').toLowerCase().includes(q)));
+ const prior=groupedByGoods(previousRows);$('previousGoodsChoices').innerHTML=prior.filter(x=>x.id).map(g=>'<option value="'+esc(g.id)+'" label="'+esc(g.name.slice(0,75))+'"></option>').join('');
+ const kv=(label,value)=>'<div class="ckpi"><span>'+label+'</span><b>'+fmt(value)+'</b></div>';
+ $('mapSummary').innerHTML=kv('本期商品 Goods ID 组',groups.length)+kv('自动匹配',mappingStats.automatic||0)+kv('人工匹配',mappingStats.manual||0)+kv('待对照',mappingStats.unmatched||0)+kv('缺少 Goods ID',mappingStats.missing||0)+kv('映射冲突',mappingStats.conflict||0);
+ function field(idx,field,value,extra=''){return '<input class="mapinput '+extra+'" data-mapindex="'+idx+'" data-field="'+field+'" '+(field==='previousGoodsId'?'list="previousGoodsChoices" ':'')+'value="'+esc(value||'')+'">'}
+ $('mapBody').innerHTML=editorVisibleGroups.map((g,i)=>{const record=manualMappings[g.sourceKeys[0]]||{},state=mapDisplayStatus(g),css=state==='对照冲突'?'conflict':state==='人工匹配'?'manual':state==='自动匹配'?'':'miss';let rawID=g.rawIds.filter(Boolean).join(' / ');return '<tr data-group-index="'+i+'"><td><span class="state '+css+'">'+esc(state)+'</span></td><td>'+esc(rawID||'未提供')+'</td><td class="maporig">'+esc(g.codes.join(' / ')||'—')+'</td><td class="maporig">'+esc(g.rawName||'—')+'</td><td><b>'+fmt(g.available)+'</b></td><td>'+field(i,'correctId',record.correctId||'')+'</td><td>'+field(i,'previousGoodsId',record.previousGoodsId||'')+'</td><td>'+field(i,'name',record.name||'','mapname')+'</td><td>'+field(i,'category',record.category||'')+'</td><td>'+field(i,'note',record.note||'','mapnote')+'</td><td><div class="mapaction"><button data-mapsave="'+i+'">保存</button><button data-mapreset="'+i+'">重置</button></div></td></tr>'}).join('')||'<tr><td colspan="11" class="empty">无符合筛选的商品。可将筛选切换为“全部本期商品”。</td></tr>';
+ $('mapFoot').textContent='当前显示 '+fmt(editorVisibleGroups.length)+' / '+fmt(groups.length)+' 个商品。'+(previousRows.length?'仅对应上期 Goods ID 能在上期库存中找到时，才计入“人工匹配”。':'当前尚未导入第二期；后续导入后可在这里补齐未匹配项。')+(lastMappingChange?'｜'+lastMappingChange:'');
+}
+function mappingRecordFromInputs(index){const tr=$('mapBody').querySelector('tr[data-group-index="'+index+'"]');if(!tr)return null;const result={};tr.querySelectorAll('[data-field]').forEach(el=>result[el.dataset.field]=el.value.trim());return result}
+function updateMappingGroup(g,record,doReset=false){g.sourceKeys.forEach(k=>{if(doReset||!Object.values(record).some(Boolean))delete manualMappings[k];else manualMappings[k]={...record}})}
+function commitMappingChanges(message){saveManualMappings();rows=applyManualMappings(rows);previousRows=applyManualMappings(previousRows);buildComparison();saveBaseline();lastMappingChange=message;render();renderComparison();renderMappingEditor()}
+function saveVisibleMapping(index){const g=editorVisibleGroups[index],record=mappingRecordFromInputs(index);if(!g||!record)return;if(record.correctId&&/[eE][+\-]?\d+$/.test(record.correctId)){alert('Goods ID 请使用完整文本编号，不要使用科学计数法。');return}if(record.previousGoodsId&&!groupedByGoods(previousRows).some(x=>x.id===record.previousGoodsId)){if(!confirm('填写的上期 Goods ID 未在上期库存表找到。仍然保存映射规则吗？'))return}updateMappingGroup(g,record);commitMappingChanges('已保存 Goods ID 对照设置')}
+function downloadableCSV(data,filename){const csv='\ufeff'+XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(data)),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function exportMappingTable(){const gs=groupedByGoods(rows);const out=gs.map(g=>{const map=manualMappings[g.sourceKeys[0]]||{};return {'源匹配键':g.sourceKeys[0],'原始Goods ID':g.rawIds.join(' / '),'商品编码/SKU':g.codes.join(' / '),'原始商品名称':g.rawName,'现有库存':g.available,'匹配状态':mapDisplayStatus(g),'正确Goods ID':map.correctId||'','对应上期Goods ID':map.previousGoodsId||'','自定义商品名称':map.name||'','自定义品类':map.category||'','备注':map.note||''}});downloadableCSV(out,'FBT_GoodsID商品对照编辑表_'+new Date().toISOString().slice(0,10)+'.csv')}
+async function importMappingTable(file){if(!file)return;try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false});if(!data.length||!Object.hasOwn(data[0],'源匹配键'))throw Error('文件需包含由本看板导出的「源匹配键」列');const valid=new Set([...rows,...previousRows].map(rawSourceKey));let count=0,skipped=0;data.forEach(r=>{const key=String(r['源匹配键']||'').trim();if(!key||!valid.has(key)){skipped++;return}const rec={correctId:String(r['正确Goods ID']||'').trim(),previousGoodsId:String(r['对应上期Goods ID']||'').trim(),name:String(r['自定义商品名称']||'').trim(),category:String(r['自定义品类']||'').trim(),note:String(r['备注']||'').trim()};if(Object.values(rec).some(Boolean))manualMappings[key]=rec;else delete manualMappings[key];count++});commitMappingChanges('导入成功 '+count+' 行，跳过 '+skipped+' 行');alert('对照表导入完成：更新 '+count+' 行；跳过 '+skipped+' 行。')}catch(e){alert('导入对照表失败：'+e.message)}}
+function replenishData(){
+  const lead=Math.max(1,n($('leadDays').value)||50),arrivalCover=Math.max(1,n($('arrivalCoverDays').value)||60),targetDays=lead+arrivalCover;
+  return rows.filter(r=>r.category!=='非耗材/未识别').map(r=>{const daily=r.sales30/30,target=daily*targetDays,recommend=Math.max(0,Math.ceil(target-r.available)),cover=daily>0?r.available/daily:Infinity;let priority;
+    if(daily<=0)priority='P4 暂停补货';else if(cover<lead)priority='P1 立即补货';else if(recommend>0)priority='P2 建议补货';else priority='P3 暂缓补货';
+    return {...r,color:colorOf(r.name),daily,target,recommend,cover,priority,targetDays};
+  });
+}
+function replenishmentView(){
+  const cat=$('rpCategory').value,spec=$('rpSpec').value,pri=$('rpPriority').value,q=$('rpSearch').value.trim().toLowerCase();
+  return replenishData().filter(r=>(!cat||r.category===cat)&&(!spec||r.spec===spec)&&(!pri||r.priority===pri)&&(!q||[r.color,r.code,r.id,r.name].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.recommend-a.recommend||b.sales30-a.sales30);
+}
+function renderReplenishment(){
+  if(!rows.length)return;const data=replenishmentView(),lead=Math.max(1,n($('leadDays').value)||50),arrivalCover=Math.max(1,n($('arrivalCoverDays').value)||60),total=data.reduce((s,r)=>s+r.recommend,0),need=data.filter(r=>r.recommend>0),urgent=data.filter(r=>r.priority==='P1 立即补货');
+  $('rpKpis').innerHTML='<div class="ckpi"><span>生产入库交期</span><b>'+fmt(lead)+'天</b></div><div class="ckpi"><span>到仓后覆盖</span><b>'+fmt(arrivalCover)+'天</b></div><div class="ckpi"><span>总需求校验周期</span><b>'+fmt(lead+arrivalCover)+'天</b></div><div class="ckpi"><span>建议补货总量</span><b>'+fmt(total)+'</b></div><div class="ckpi"><span>需补货SKU / P1</span><b>'+fmt(need.length)+' / '+fmt(urgent.length)+'</b></div><div class="ckpi"><span>近30天销量</span><b>'+fmt(data.reduce((s,r)=>s+r.sales30,0))+'</b></div>';
+  const groups=new Map();data.forEach(r=>{const key=r.category+'||'+r.color+'||'+r.spec;if(!groups.has(key))groups.set(key,{category:r.category,color:r.color,spec:r.spec,sku:0,sales30:0,daily:0,available:0,target:0,recommend:0});const g=groups.get(key);g.sku++;g.sales30+=r.sales30;g.daily+=r.daily;g.available+=r.available;g.target+=r.target;g.recommend+=r.recommend});
+  const gs=[...groups.values()].map(g=>({...g,cover:g.daily>0?g.available/g.daily:Infinity,priority:g.daily<=0?'P4 暂停补货':g.cover<lead?'P1 立即补货':g.recommend>0?'P2 建议补货':'P3 暂缓补货'})).sort((a,b)=>b.recommend-a.recommend||b.sales30-a.sales30);
+  const max=Math.max(...gs.map(g=>g.recommend),1);$('rpBars').innerHTML=gs.filter(g=>g.recommend>0).map(g=>'<div class="replenish-row"><span title="'+esc(g.category+' / '+g.color+' / '+g.spec)+'">'+esc(g.category+' / '+g.color+' / '+g.spec)+'</span><div class="replenish-track"><div class="replenish-fill" style="width:'+g.recommend/max*100+'%"></div></div><b>'+fmt(g.recommend)+'</b></div>').join('')||'<div class="sub">当前筛选下无建议补货量</div>';
+  const cmap=new Map();gs.forEach(g=>cmap.set(g.category,(cmap.get(g.category)||0)+g.recommend));$('rpDonut').innerHTML=donutHTML([...cmap].map(([label,value],i)=>({label,value,color:colors[i%colors.length]})),fmt(total),'建议补货件数');
+  const cls=p=>p.startsWith('P1')?'rp1':p.startsWith('P2')?'rp2':'rp3',sumSales=data.reduce((s,r)=>s+r.sales30,0),sumDaily=data.reduce((s,r)=>s+r.daily,0),sumAvail=data.reduce((s,r)=>s+r.available,0),sumTarget=data.reduce((s,r)=>s+r.target,0),sumCover=sumDaily>0?sumAvail/sumDaily:Infinity;
+  $('rpGroupBody').innerHTML=(gs.map((g,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(g.category)+'</b></td><td>'+esc(g.color)+'</td><td>'+esc(g.spec)+'</td><td>'+fmt(g.sku)+'</td><td>'+fmt(g.sales30)+'</td><td>'+g.daily.toFixed(1)+'</td><td>'+fmt(g.available)+'</td><td>'+(Number.isFinite(g.cover)?g.cover.toFixed(1):'∞')+'</td><td>'+fmt(Math.ceil(g.target))+'</td><td><b>'+fmt(g.recommend)+'</b></td><td><b class="'+cls(g.priority)+'">'+g.priority+'</b></td></tr>').join('')||'<tr><td colspan="12" class="empty">无匹配数据</td></tr>')+(data.length?'<tr><td colspan="4"><b>当前筛选汇总</b></td><td><b>'+fmt(data.length)+'</b></td><td><b>'+fmt(sumSales)+'</b></td><td><b>'+sumDaily.toFixed(1)+'</b></td><td><b>'+fmt(sumAvail)+'</b></td><td><b>'+(Number.isFinite(sumCover)?sumCover.toFixed(1):'∞')+'</b></td><td><b>'+fmt(Math.ceil(sumTarget))+'</b></td><td><b>'+fmt(total)+'</b></td><td>—</td></tr>':'');
+  $('rpSkuBody').innerHTML=(data.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><b class="'+cls(r.priority)+'">'+r.priority+'</b></td><td>'+esc(r.category)+'</td><td>'+esc(r.color)+'</td><td>'+esc(r.spec)+'</td><td>'+esc(r.code||r.id)+'</td><td class="name" title="'+esc(r.name)+'">'+esc(r.name)+'</td><td>'+fmt(r.sales30)+'</td><td>'+r.daily.toFixed(1)+'</td><td>'+fmt(r.available)+'</td><td>'+(Number.isFinite(r.cover)?r.cover.toFixed(1):'∞')+'</td><td><b>'+fmt(r.recommend)+'</b></td></tr>').join('')||'<tr><td colspan="12" class="empty">无匹配数据</td></tr>')+(data.length?'<tr><td colspan="8"><b>当前筛选汇总</b></td><td><b>'+fmt(sumSales)+'</b></td><td><b>'+sumDaily.toFixed(1)+'</b></td><td><b>'+fmt(sumAvail)+'</b></td><td><b>'+(Number.isFinite(sumCover)?sumCover.toFixed(1):'∞')+'</b></td><td><b>'+fmt(total)+'</b></td></tr>':'');
+}
+function rentData(){
+  const u1=Math.max(1,n($('rent1Units').value)||9),u4=Math.max(1,n($('rent4Units').value)||7),r1a=Math.max(0,Number($('rent1A').value)||0),r1b=Math.max(0,Number($('rent1B').value)||0),r4a=Math.max(0,Number($('rent4A').value)||0),r4b=Math.max(0,Number($('rent4B').value)||0);
+  return rows.filter(r=>r.spec==='1KG'||r.spec==='4KG').map(r=>{const units=r.spec==='1KG'?u1:u4,rateA=r.spec==='1KG'?r1a:r4a,rateB=r.spec==='1KG'?r1b:r4b,costA=r.a61/units*rateA,costB=r.a91/units*rateB,daily=costA+costB;return {...r,rentUnits:units,rateA,rateB,costA,costB,daily,rent30:daily*30,unpriced:r.a121+r.a181+r.a271+r.a365}}).sort((a,b)=>b.rent30-a.rent30||b.unpriced-a.unpriced);
+}
+function rentView(){const spec=$('rentSpec').value,cat=$('rentCategory').value,q=$('rentSearch').value.trim().toLowerCase();return rentData().filter(r=>(!spec||r.spec===spec)&&(!cat||r.category===cat)&&(!q||[r.code,r.id,r.name].join(' ').toLowerCase().includes(q)))}
+function renderRent(){
+  if(!rows.length)return;const data=rentView(),money=v=>'$'+Number(v||0).toFixed(2),daily=data.reduce((s,r)=>s+r.daily,0),month=data.reduce((s,r)=>s+r.rent30,0),q61=data.reduce((s,r)=>s+r.a61,0),q91=data.reduce((s,r)=>s+r.a91,0),unpriced=data.reduce((s,r)=>s+r.unpriced,0);
+  $('rentKpis').innerHTML='<div class="ckpi"><span>61–90天计费库存</span><b>'+fmt(q61)+'</b></div><div class="ckpi"><span>91–120天计费库存</span><b>'+fmt(q91)+'</b></div><div class="ckpi"><span>预估日仓租</span><b>'+money(daily)+'</b></div><div class="ckpi"><span>预30天仓租</span><b class="increase">'+money(month)+'</b></div><div class="ckpi"><span>121天以上待定价</span><b>'+fmt(unpriced)+'</b></div>';
+  const max=Math.max(...data.map(r=>r.rent30),1);$('rentBars').innerHTML=data.filter(r=>r.rent30>0).map(r=>'<div class="replenish-row"><span title="'+esc(r.name)+'">'+esc(r.code||r.id)+'</span><div class="replenish-track"><div class="replenish-fill" style="width:'+r.rent30/max*100+'%"></div></div><b>'+money(r.rent30)+'</b></div>').join('')||'<div class="sub">当前筛选下无仓租</div>';
+  const bySpec=['1KG','4KG'].map((spec,i)=>({label:spec,value:data.filter(r=>r.spec===spec).reduce((s,r)=>s+r.rent30,0),color:colors[i]}));$('rentDonut').innerHTML=donutHTML(bySpec,money(month),'预30天仓租');
+  $('rentBody').innerHTML=(data.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.category)+'</td><td><b>'+esc(r.spec)+'</b></td><td>'+esc(r.code||r.id)+'</td><td class="name" title="'+esc(r.name)+'">'+esc(r.name)+'</td><td>'+fmt(r.a61)+'</td><td>'+fmt(r.a91)+'</td><td>'+money(r.costA)+'</td><td>'+money(r.costB)+'</td><td><b>'+money(r.daily)+'</b></td><td><b>'+money(r.rent30)+'</b></td><td>'+fmt(r.unpriced)+'</td></tr>').join('')||'<tr><td colspan="12" class="empty">无匹配计费数据</td></tr>')+(data.length?'<tr><td colspan="5"><b>当前筛选汇总（'+fmt(data.length)+' SKU）</b></td><td><b>'+fmt(q61)+'</b></td><td><b>'+fmt(q91)+'</b></td><td>—</td><td>—</td><td><b>'+money(daily)+'</b></td><td><b>'+money(month)+'</b></td><td><b>'+fmt(unpriced)+'</b></td></tr>':'');
+}
+const cols=[['level','优先级'],['reason','判断原因'],['id','Goods ID'],['code','商品编码/SKU'],['name','商品名称'],['category','精确品类'],['spec','规格'],['status','库存状态'],['available','可用库存'],['a31','31–60天'],['a61','61–90天'],['a91','91–120天'],['a121','121–180天'],['a181','181–270天'],['a271','271–365天'],['a365','365天以上'],['old','61天以上合计'],['oldRate','老库存占比'],['sales30','近30天销量'],['forecast30','未来30天预测'],['clearDays','按近30天销量清完天数']];
+function draw(){
+  const q=$('search').value.trim().toLowerCase(),cat=$('category').value,spec=$('spec').value,lev=$('level').value,st=$('status').value;
+  filtered=rows.filter(r=>(r.level||ageFilter==='a0')&&(!cat||r.category===cat)&&(!spec||r.spec===spec)&&(lev?r.level===lev:true)&&(st?r.status===st:true)&&(ageFilter==='all'||r[ageFilter]>0)&&(!q||[r.code,r.name,r.id].join(' ').toLowerCase().includes(q)));
+  filtered.sort((a,b)=>{let x=a[sortKey],y=b[sortKey];if(typeof x==='string')return x.localeCompare(y,'zh')*sortDir;return ((x??0)-(y??0))*sortDir});
+  $('thead').innerHTML=cols.map(c=>'<th data-key="'+c[0]+'">'+c[1]+(sortKey===c[0]?(sortDir>0?' ↑':' ↓'):'')+'</th>').join('');
+  const totals={};['available','a31','a61','a91','a121','a181','a271','a365','old','sales30','forecast30'].forEach(k=>totals[k]=filtered.reduce((s,r)=>s+r[k],0));
+  $('tbody').innerHTML=filtered.map(r=>'<tr><td><span class="tag '+(r.level?({P1:'p1',P2:'p2',P3:'p3',P4:'p4'}[r.level.slice(0,2)]):'p4')+'">'+(r.level||'正常库龄')+'</span></td><td>'+esc(r.reason||(r.a0>0?'0–30天库存':'正常库存'))+'</td><td>'+esc(r.id||'未提供')+'</td><td>'+esc(r.code||r.id)+'</td><td class="name" title="'+esc(r.name)+'">'+esc(r.name)+'</td><td><b>'+esc(r.category)+'</b></td><td>'+esc(r.spec)+'</td><td>'+esc(r.status)+'</td>'+
+    ['available','a31','a61','a91','a121','a181','a271','a365','old'].map(k=>'<td>'+fmt(r[k])+'</td>').join('')+'<td>'+pct(r.oldRate)+'</td><td>'+fmt(r.sales30)+'</td><td>'+fmt(r.forecast30)+'</td><td>'+(Number.isFinite(r.clearDays)?fmt(r.clearDays):'∞')+'</td></tr>').join('')+(filtered.length?'<tr><td colspan="7"><b>当前筛选汇总（'+fmt(filtered.length)+' SKU）</b></td>'+['available','a31','a61','a91','a121','a181','a271','a365','old'].map(k=>'<td><b>'+fmt(totals[k])+'</b></td>').join('')+'<td><b>'+pct(totals.available?totals.old/totals.available:0)+'</b></td><td><b>'+fmt(totals.sales30)+'</b></td><td><b>'+fmt(totals.forecast30)+'</b></td><td>—</td></tr>':'');
+  $('shown').textContent='当前显示 '+fmt(filtered.length)+' 个 SKU；点击表头可排序。';
+  document.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.key;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=-1}draw()});
+}
+async function loadFile(f){if(!f)return;const ext=(f.name.split('.').pop()||'').toLowerCase();if(!['xlsx','xls','csv'].includes(ext)){alert('请拖入 .xlsx、.xls 或 .csv 文件');return}sourceName=f.name;try{parse(await f.arrayBuffer())}catch(err){alert('读取失败：'+err.message)}}
+$('file').onchange=e=>loadFile(e.target.files[0]);
+const dz=$('dropzone');
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();dz.classList.add('dragging')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();dz.classList.remove('dragging')}));
+dz.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+['category','spec','level','status','search'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',draw));
+document.querySelectorAll('.agebtn').forEach(btn=>btn.onclick=()=>{ageFilter=btn.dataset.age;document.querySelectorAll('.agebtn').forEach(x=>x.classList.toggle('active',x===btn));draw()});
+document.querySelectorAll('[data-rank]').forEach(btn=>btn.onclick=()=>{const type=btn.dataset.rank;rankSort[type]=btn.dataset.sort;document.querySelectorAll('[data-rank="'+type+'"]').forEach(x=>x.classList.toggle('active',x===btn));topList(type==='old'?'topOld':'topWarn',type==='old'?'old':'a31',type)});
+$('catWeight').onclick=()=>{categorySort='weight';$('catWeight').classList.add('active');$('catName').classList.remove('active');renderCategories()};
+$('catName').onclick=()=>{categorySort='name';$('catName').classList.add('active');$('catWeight').classList.remove('active');renderCategories()};
+document.querySelectorAll('[data-cfilter]').forEach(btn=>btn.onclick=()=>{compareFilter=btn.dataset.cfilter;document.querySelectorAll('[data-cfilter]').forEach(x=>x.classList.toggle('active',x===btn));renderComparison()});
+document.querySelectorAll('[data-csort]').forEach(btn=>btn.onclick=()=>{compareSort=btn.dataset.csort;document.querySelectorAll('[data-csort]').forEach(x=>x.classList.toggle('active',x===btn));renderComparison()});
+document.querySelectorAll('[data-sheet]').forEach(btn=>btn.onclick=()=>{const target=btn.dataset.sheet;document.querySelectorAll('[data-sheet]').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.sheet1').forEach(x=>x.classList.toggle('hidden',target!=='sheet1'));$('sheet2').classList.toggle('hidden',target!=='sheet2');$('sheet3').classList.toggle('hidden',target!=='sheet3');$('sheet4').classList.toggle('hidden',target!=='sheet4');$('sheet5').classList.toggle('hidden',target!=='sheet5');$('sheet6').classList.toggle('hidden',target!=='sheet6');if(target==='sheet6')turnRender();if(target==='sheet5')renderMappingEditor();if(target==='sheet2')renderComparison();if(target==='sheet3')renderReplenishment();if(target==='sheet4')renderRent();window.scrollTo({top:$('dashboard').offsetTop-12,behavior:'smooth'})});
+['leadDays','arrivalCoverDays'].forEach(id=>$(id).addEventListener('input',renderReplenishment));['rpCategory','rpSpec','rpPriority'].forEach(id=>$(id).addEventListener('change',renderReplenishment));$('rpSearch').addEventListener('input',renderReplenishment);
+$('exportReplenish').onclick=()=>{const out=replenishmentView().map((r,i)=>({'排名':i+1,'补货状态':r.priority,'品类':r.category,'颜色':r.color,'规格':r.spec,'Goods ID':r.id,'SKU/商品编码':r.code||r.id,'商品名称':r.name,'近30天销量':r.sales30,'日均销量':Number(r.daily.toFixed(2)),'当前可用库存':r.available,'库存可售天数':Number.isFinite(r.cover)?Number(r.cover.toFixed(1)):'∞','生产入库天数':n($('leadDays').value),'到仓后覆盖天数':n($('arrivalCoverDays').value),'总需求校验天数':n($('leadDays').value)+n($('arrivalCoverDays').value),'目标库存需求':Math.ceil(r.target),'建议补货量':r.recommend}));const csv='\ufeff'+XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(out)),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='月度补货建议_'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(a.href)};
+['rent1Units','rent1A','rent1B','rent4Units','rent4A','rent4B'].forEach(id=>$(id).addEventListener('input',renderRent));['rentSpec','rentCategory'].forEach(id=>$(id).addEventListener('change',renderRent));$('rentSearch').addEventListener('input',renderRent);
+$('exportRent').onclick=()=>{const out=rentView().map((r,i)=>({'排名':i+1,'品类':r.category,'规格':r.spec,'Goods ID':r.id,'SKU/商品编码':r.code||r.id,'商品名称':r.name,'61-90天库存':r.a61,'91-120天库存':r.a91,'每组件数':r.rentUnits,'61-90天日费率':r.rateA,'91-120天日费率':r.rateB,'61-90天日仓租':Number(r.costA.toFixed(4)),'91-120天日仓租':Number(r.costB.toFixed(4)),'日仓租合计':Number(r.daily.toFixed(4)),'预30天仓租':Number(r.rent30.toFixed(2)),'121天以上待定价库存':r.unpriced}));const csv='\ufeff'+XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(out)),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='FBT仓租测算_'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(a.href)};
+$('mapFilter').onchange=renderMappingEditor;
+$('mapSearch').oninput=renderMappingEditor;
+$('mapBody').addEventListener('click',e=>{const saveBtn=e.target.closest('[data-mapsave]'),resetBtn=e.target.closest('[data-mapreset]');if(saveBtn){saveVisibleMapping(Number(saveBtn.dataset.mapsave));return}if(resetBtn){const g=editorVisibleGroups[Number(resetBtn.dataset.mapreset)];if(!g)return;updateMappingGroup(g,{},true);commitMappingChanges('已重置该商品对照')}});
+$('saveMappings').onclick=()=>{const updates=editorVisibleGroups.map((g,i)=>[g,mappingRecordFromInputs(i)]).filter(x=>x[1]);for(const [g,rec] of updates)updateMappingGroup(g,rec);commitMappingChanges('已保存当前页面的 '+updates.length+' 条编辑')};
+$('exportMappings').onclick=exportMappingTable;
+$('importMappings').onchange=e=>{importMappingTable(e.target.files[0]);e.target.value=''};
+$('resetAllMappings').onclick=()=>{if(!confirm('确认清除全部手工对照设置？当前库存文件及上期基准不会删除。建议先导出 CSV 备份。'))return;manualMappings={};commitMappingChanges('已清空全部手工对照')};
+$('clearBaseline').onclick=()=>{if(!confirm('确认清除上一次导入的库存对比基准？当前看板数据不会删除。'))return;try{localStorage.removeItem('sunlu_inventory_baseline')}catch(e){}previousRows=[];previousName='';comparisons=[];buildComparison();renderComparison();renderMappingEditor()};
+$('exportFull').onclick=()=>{try{const keys=['sunlu_inventory_baseline','sunlu_fbt_goods_mapping_v15','sunlu_turn_2027'];const cache={};keys.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)cache[k]=v});if(rows.length){cache.sunlu_inventory_baseline=JSON.stringify({name:sourceName||'导出时库存数据',rows:rows.map(r=>({id:r.rawId??r.id,rawId:r.rawId??r.id,name:r.rawName??r.name,rawName:r.rawName??r.name,code:r.code,status:r.status,available:r.available,sales30:r.sales30,sales60:r.sales60,sales90:r.sales90,forecast30:r.forecast30,dos:r.dos,a0:r.a0,a31:r.a31,a61:r.a61,a91:r.a91,a121:r.a121,a181:r.a181,a271:r.a271,a365:r.a365}))})}const exported=document.documentElement.cloneNode(true);exported.querySelector("[data-fbt-sheetjs]").setAttribute("src","https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js");const seed=exported.querySelector("#fbt-embedded-cache");const html=exported.outerHTML;const payload='<script>window.__SUNLU_EMBEDDED_CACHE__='+JSON.stringify(cache).replace(/</g,'\\u003c')+';<\/script>';const out=html.replace(seed.outerHTML,()=>payload.replace('<script>','<script id="fbt-embedded-cache">'));const blob=new Blob(['<!doctype html>\n',out],{type:'text/html;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='SUNLU_FBT库存看板_含缓存_'+new Date().toISOString().replace(/[:.]/g,'-')+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}catch(e){alert('完整看板导出失败：'+e.message)}};
+$('export').onclick=()=>{
+  const out=filtered.map(r=>({'优先级':r.level,'判断原因':r.reason,'Goods ID':r.id,'商品编码/SKU':r.code||r.id,'商品名称':r.name,'精确品类':r.category,'规格':r.spec,'库存状态':r.status,'可用库存':r.available,'31-60天预警':r.a31,'61-90天':r.a61,'91-120天':r.a91,'121-180天':r.a121,'181-270天':r.a181,'271-365天':r.a271,'365天以上':r.a365,'61天以上合计':r.old,'老库存占比':pct(r.oldRate),'近30天销量':r.sales30,'未来30天预测':r.forecast30,'预计清完天数':Number.isFinite(r.clearDays)?r.clearDays:'无法按当前销量清完'}));
+  const csv='\ufeff'+XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(out)),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='库存重点清理清单_'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(a.href);
+};
+
+const turnDefaults=[24,23,25,25,25,30,24,22,22,22,30,28];
+let turnData=turnDefaults.map(t=>({t,s:'',i:'',p:''}));try{let saved=JSON.parse(localStorage.getItem('sunlu_turn_2027')||'null');if(Array.isArray(saved)&&saved.length===12)turnData=saved}catch(e){}
+const tn=v=>v===''||v===null||v===undefined||!Number.isFinite(Number(v))||Number(v)<0?null:Number(v);
+const tr=r=>{let a=tn(r.s),b=tn(r.i),c=tn(r.p);return a===null||b===null||c===null||b+c<=0?null:100*a/(b+c)};
+const tp=v=>v===null?'—':v.toFixed(2)+'%';
+function turnSave(){try{localStorage.setItem('sunlu_turn_2027',JSON.stringify(turnData))}catch(e){alert('本地保存失败，请导出 CSV 备份')}}
+function turnRender(){turnSkuRender();const m=Number($('turnMonth').value),r=turnData[m],a=tr(r),valid=turnData.map(tr).filter(x=>x!==null),avg=valid.length?valid.reduce((x,y)=>x+y,0)/valid.length:null;const k=[['年度目标','25%'],['已录入月份月均',tp(avg)],['完整月份',valid.length+'/12'],['当月目标',tp(tn(r.t))],['当月实绩',tp(a)]];$('turnKpis').innerHTML=k.map(x=>'<div class="ckpi"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('');
+$('turnBody').innerHTML=turnData.map((r,i)=>{let v=tr(r),t=tn(r.t),b=tn(r.i),c=tn(r.p),q=b===null||c===null||t===null?null:Math.ceil((b+c)*t/100),gap=q===null||tn(r.s)===null?null:Math.max(0,q-Number(r.s));return '<tr><td>'+(i+1)+'月</td>'+['t','s','i','p'].map(f=>'<td><input type="number" min="0" step="any" data-tm="'+i+'" data-tf="'+f+'" value="'+esc(r[f])+'"></td>').join('')+'<td>'+tp(v)+'</td><td>'+(v===null||t===null?'—':(v-t).toFixed(2))+'</td><td>'+(q===null?'—':fmt(q))+'</td><td>'+(gap===null?'—':fmt(gap))+'</td><td class="'+(v===null||t===null?'':v>=t?'green':'red')+'">'+(v===null||t===null?'待录入':v>=t?'达标':'未达标')+'</td></tr>'}).join('');
+const max=Math.max(35,...turnData.map(r=>Math.max(tn(r.t)||0,tr(r)||0)));$('turnChart').innerHTML='<div class="sub">蓝色：月度目标　绿色/红色：实际达标/未达标</div><div style="display:grid;grid-template-columns:repeat(12,minmax(45px,1fr));gap:8px;overflow:auto">'+turnData.map((r,i)=>{let v=tr(r),t=tn(r.t);return '<div style="text-align:center;font-size:11px"><div style="height:155px;display:flex;align-items:flex-end;justify-content:center;gap:4px;border-bottom:1px solid #ddd"><div title="目标 '+tp(t)+'" style="width:28%;background:#2864dc;height:'+((t||0)/max*100)+'%"></div>'+(v===null?'':'<div title="实际 '+tp(v)+'" style="width:28%;background:'+(v>=t?'#16845b':'#c93838')+';height:'+v/max*100+'%"></div>')+'</div><b>'+(i+1)+'月</b><div>'+tp(t)+'</div><div>'+tp(v)+'</div></div>'}).join('')+'</div>';turnEstimate()}
+function turnEstimate(){let v=tr({s:$('turnEstSales').value,i:$('turnEstStock').value,p:$('turnEstTransit').value});$('turnEstimate').textContent='近30天估算周转率：'+tp(v)+(v===null?'（请补齐数据，且库存合计须大于0）':'；不计入正式实绩')}
+function turnSkuRender(){if(!$('turnSkuBody'))return;const q=($('turnSkuSearch').value||'').trim().toLowerCase(),cat=$('turnSkuCategory').value;const data=rows.filter(r=>r.available>0&&(!cat||r.category===cat)&&(!q||[r.code,r.id,r.name,r.category].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.sales30/Math.max(b.available,1))-(a.sales30/Math.max(a.available,1)));const totalInv=rows.reduce((s,r)=>s+r.available,0),totalSales=rows.reduce((s,r)=>s+r.sales30,0),rate=totalInv?totalSales/totalInv*100:null;$('turnSkuKpis').innerHTML=[['有库存SKU',fmt(rows.filter(r=>r.available>0).length)],['整体近30天估算周转率',tp(rate)],['近30天总销量',fmt(totalSales)],['当前可用库存',fmt(totalInv)]].map(x=>'<div class="ckpi"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('');const cats=[...new Set(rows.map(r=>r.category))].sort((a,b)=>a.localeCompare(b,'zh'));$('turnSkuCategory').innerHTML='<option value="">全部品类</option>'+cats.map(x=>'<option value="'+esc(x)+'" '+(cat===x?'selected':'')+'>'+esc(x)+'</option>').join('');$('turnSkuBody').innerHTML=data.map(r=>{const v=r.available>0?r.sales30/r.available*100:null,dos=r.sales30>0?r.available/(r.sales30/30):Infinity;return '<tr><td>'+esc(r.code||r.id)+'</td><td>'+esc(r.id)+'</td><td class="name">'+esc(r.name)+'</td><td>'+esc(r.category)+'</td><td>'+fmt(r.sales30)+'</td><td>'+fmt(r.available)+'</td><td>'+(Number.isFinite(dos)?dos.toFixed(1)+'天':'—')+'</td><td><b>'+tp(v)+'</b></td><td class="'+(v===null?'':v>=25?'green':v>=15?'orange':'red')+'">'+(v===null?'—':v>=25?'≥25%参考线':v>=15?'低于25%':'低周转')+'</td></tr>'}).join('')||'<tr><td colspan="9" class="empty">暂无匹配SKU</td></tr>';const agg=new Map();rows.filter(r=>r.available>0).forEach(r=>{let x=agg.get(r.category)||{sku:0,sales:0,inv:0};x.sku++;x.sales+=r.sales30;x.inv+=r.available;agg.set(r.category,x)});const allInv=[...agg.values()].reduce((s,x)=>s+x.inv,0),allSales=[...agg.values()].reduce((s,x)=>s+x.sales,0);$('turnCategoryBody').innerHTML=[...agg.entries()].sort((a,b)=>(b[1].sales/Math.max(b[1].inv,1))-(a[1].sales/Math.max(a[1].inv,1))).map(([name,x])=>'<tr><td><b>'+esc(name)+'</b></td><td>'+fmt(x.sku)+'</td><td>'+fmt(x.sales)+'</td><td>'+fmt(x.inv)+'</td><td>'+(x.sales>0?(x.inv/(x.sales/30)).toFixed(1)+'天':'—')+'</td><td><b>'+tp(x.inv?x.sales/x.inv*100:null)+'</b></td><td>'+pct(allInv?x.inv/allInv:0)+'</td><td>'+pct(allSales?x.sales/allSales:0)+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">暂无品类数据</td></tr>'}
+$('turnBody').addEventListener('change',e=>{if(!e.target.dataset.tf)return;let v=tn(e.target.value);turnData[Number(e.target.dataset.tm)][e.target.dataset.tf]=v===null?'':v;turnSave();turnRender()});$('turnMonth').onchange=turnRender;$('turnSkuCategory').onchange=turnSkuRender;$('turnSkuSearch').oninput=turnSkuRender;['turnEstSales','turnEstStock','turnEstTransit'].forEach(id=>$(id).oninput=turnEstimate);$('turnCopy').onclick=()=>{if(!rows.length){alert('请先上传库存表');return}$('turnEstSales').value=rows.reduce((s,r)=>s+r.sales30,0);$('turnEstStock').value=rows.reduce((s,r)=>s+r.available,0);$('turnEstTransit').value='';turnEstimate()};$('openTurn').onclick=()=>{$('dashboard').classList.remove('hidden');document.querySelector('[data-sheet="sheet6"]').click()};$('turnExport').onclick=()=>{let csv='\ufeff月份,目标%,当月销量,在库,在途,实际周转率%,差距pp\n'+turnData.map((r,i)=>[i+1,r.t,r.s,r.i,r.p,tr(r)===null?'':tr(r).toFixed(2),tr(r)===null||tn(r.t)===null?'':(tr(r)-r.t).toFixed(2)].join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='2027库存周转率.csv';a.click();URL.revokeObjectURL(a.href)};
+
+// 若该文件由“导出完整看板（含缓存数据）”生成，首次打开即恢复库存数据并渲染，无需再次上传。
+{try{const saved=localStorage.getItem("sunlu_inventory_baseline")||window.__SUNLU_EMBEDDED_CACHE__?.sunlu_inventory_baseline||"{}";const snap=JSON.parse(saved);if(Array.isArray(snap.rows)&&snap.rows.length){sourceName=snap.name||'随看板导出的库存数据';lastLoadedName=sourceName;rows=applyManualMappings(snap.rows.map(r=>({...r,rawId:r.rawId??r.id,rawName:r.rawName??r.name})));previousRows=[];previousName='';buildComparison();render()}}catch(e){console.warn('导出库存数据恢复失败',e)}}
+// 嵌入模式自适应高度（消除双层滚动条）& select 完整选项提示
+{
+  const syncSelectTitles=()=>{document.querySelectorAll('select').forEach(s=>{const t=s.selectedOptions[0]?.textContent?.trim()||'';if(s.title!==t)s.title=t;})};
+  document.addEventListener('change',e=>{if(e.target instanceof HTMLSelectElement)syncSelectTitles()});
+  new MutationObserver(syncSelectTitles).observe(document.body,{childList:true,subtree:true});
+  syncSelectTitles();
+  const isEmbedded=new URLSearchParams(location.search).get('embedded')==='1';
+  if(isEmbedded){
+    document.documentElement.classList.add('embedded');
+    document.body.classList.add('embedded');
+    if(parent!==window){
+      const notifyHeight=()=>{
+        const wrap=document.querySelector('.wrap');
+        const h=Math.ceil(Math.max(wrap?.offsetHeight||0,wrap?.scrollHeight||0));
+        parent.postMessage({type:'sunlu-fbt-height',height:h+20},location.origin);
+      };
+      new ResizeObserver(notifyHeight).observe(document.querySelector('.wrap'));
+      window.addEventListener('load',notifyHeight);
+      notifyHeight();
+    }
+  }
+}
+</script>
+</body></html>
